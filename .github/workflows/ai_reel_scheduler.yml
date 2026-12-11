@@ -26,7 +26,7 @@ jobs:
           npm install playwright @google/genai
           npx playwright install chromium
 
-      - name: Generate AI Chord Progression & Render 9:16 Video
+      - name: Generate AI Chord Progression & Render 9:16 Video with Piano Audio
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SITE_URL: "https://chandansoulsinger-tech.github.io/pianomotionhub/"
@@ -75,32 +75,40 @@ jobs:
               } catch (err) {
                 console.warn("Gemini API fallback used:", err.message);
               }
-            } else {
-              console.warn("GEMINI_API_KEY secret not set yet — using built-in soulful progression.");
             }
 
             fs.writeFileSync("reel_meta.json", JSON.stringify(plan, null, 2));
 
-            const targetUrl = `${process.env.SITE_URL}?ratio=9:16&title=${encodeURIComponent(plan.title)}&subtitle=${encodeURIComponent(plan.subtitle)}&tip=${encodeURIComponent(plan.tip)}&bpm=${plan.bpm}&chords=${encodeURIComponent(plan.chords.join(","))}&autoplay=1`;
+            const targetUrl = `${process.env.SITE_URL}?ratio=9:16&title=${encodeURIComponent(plan.title)}&subtitle=${encodeURIComponent(plan.subtitle)}&tip=${encodeURIComponent(plan.tip)}&bpm=${plan.bpm}&chords=${encodeURIComponent(plan.chords.join(","))}`;
             console.log("Opening URL:", targetUrl);
 
             const browser = await chromium.launch({
-              args: ["--autoplay-policy=no-user-gesture-required", "--no-sandbox"]
+              args: [
+                "--autoplay-policy=no-user-gesture-required",
+                "--no-sandbox",
+                "--use-fake-ui-for-media-stream"
+              ]
             });
             const context = await browser.newContext({
-              viewport: { width: 720, height: 1280 },
-              recordVideo: { dir: "./videos/", size: { width: 720, height: 1280 } }
+              viewport: { width: 720, height: 1280 }
             });
             const page = await context.newPage();
-            await page.goto(targetUrl, { waitUntil: "domcontentloaded", timeout: 45000 });
-            await page.waitForTimeout(14000);
+            await page.goto(targetUrl, { waitUntil: "networkidle", timeout: 45000 });
+
+            await page.mouse.click(360, 640);
+            const base64Webm = await page.evaluate(async (durationMs) => {
+              if (window.PianoMotionAI && typeof window.PianoMotionAI.recordAVReel === "function") {
+                return await window.PianoMotionAI.recordAVReel(durationMs);
+              }
+              throw new Error("PianoMotionAI.recordAVReel not found — please update index.html in repo.");
+            }, 13000);
+
+            fs.writeFileSync("raw_av.webm", Buffer.from(base64Webm, "base64"));
             await context.close();
             await browser.close();
 
-            const webmFile = fs.readdirSync("./videos/").find(f => f.endsWith(".webm"));
-            if (!webmFile) throw new Error("Video file was not recorded.");
-            execSync(`ffmpeg -y -i ./videos/${webmFile} -c:v libx264 -pix_fmt yuv420p -r 30 reel_output.mp4`);
-            console.log("Successfully generated 9:16 Reel MP4:", plan.title);
+            execSync(`ffmpeg -y -i raw_av.webm -c:v libx264 -pix_fmt yuv420p -r 30 -c:a aac -b:a 192k -ar 44100 reel_output.mp4`);
+            console.log("Successfully generated 9:16 Reel MP4 WITH PIANO AUDIO:", plan.title);
           })();
           EOF
           node generate_reel.js
