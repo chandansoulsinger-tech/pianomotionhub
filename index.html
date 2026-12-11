@@ -1,0 +1,3395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PianoMotion Studio — Concert Grand Piano & Indian Raag Animator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            bgdark: '#E2E7EE',
+            card: '#F6F8FB',
+            elevated: '#E9EEF5',
+            line: 'rgba(15, 23, 42, 0.14)',
+            ivory: '#0F172A',
+            stone: '#475569',
+            gold: { DEFAULT: '#B45309' },
+            obsidian: { DEFAULT: '#1E293B' },
+            burgundy: { DEFAULT: '#881337' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #D8DFE9;
+      background-image:
+        radial-gradient(circle at 18% 0%, rgba(255, 255, 255, 0.92) 0%, rgba(226, 232, 240, 0.65) 42%, rgba(203, 213, 225, 1) 100%),
+        linear-gradient(135deg, #E6ECF4 0%, #CBD5E1 100%);
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .glass-card {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.90) 0%, rgba(241, 245, 249, 0.85) 100%);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #94A3B8;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #B45309;
+    }
+
+    .chord-pill {
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .chord-pill:hover {
+      transform: translateY(-2px);
+      border-color: #B45309;
+      background: #FFFFFF;
+    }
+    .chord-pill:active {
+      transform: scale(0.96);
+    }
+
+    .cof-wedge {
+      cursor: pointer;
+      transition: filter 0.18s ease, opacity 0.18s ease;
+    }
+    .cof-wedge:hover {
+      filter: brightness(1.06);
+    }
+  </style>
+</head>
+<body class="bg-bgdark text-ivory min-h-screen flex flex-col">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-box" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- TOP NAVIGATION HEADER WITH CLEAN OPTIONS DROPDOWN         -->
+  <!-- ========================================================= -->
+  <header class="sticky top-0 z-30 glass-card border-b border-line px-4 py-3">
+    <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#B45309] flex items-center justify-center shadow-lg shadow-slate-900/20 border border-amber-300/40">
+          <svg class="w-5 h-5 text-amber-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="2" y="4" width="20" height="16" rx="2"/>
+            <path d="M6 4v9M10 4v9M14 4v9M18 4v9"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-ivory">PianoMotion <span class="text-[#B45309]">Studio</span></h1>
+            <span id="pro-header-badge" onclick="openCreatorModal('pro')" class="hidden cursor-pointer px-2 py-0.5 rounded-md bg-[#1E293B] border border-amber-400/50 text-amber-300 font-mono text-[10px] font-extrabold">
+              ★ PRO ACTIVE
+            </span>
+          </div>
+          <p class="text-[11px] text-stone hidden sm:block">Concert Grand Piano • Shimmer Pad • Circular & Raag Studio</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Compact Options Dropdown + Primary Export Video -->
+      <div class="flex items-center gap-2.5 relative">
+        <!-- Options Dropdown Trigger -->
+        <div class="relative" id="header-menu-wrapper">
+          <button onclick="toggleHeaderOptionsMenu(event)" class="px-3.5 py-2 rounded-xl bg-white/90 hover:bg-white border border-line text-xs sm:text-sm font-extrabold text-ivory flex items-center gap-2 shadow-sm">
+            <span>☰ Options</span>
+            <span class="text-[10px] text-stone">▾</span>
+          </button>
+
+          <!-- Dropdown Menu Panel -->
+          <div id="header-options-dropdown" class="hidden absolute right-0 mt-2 w-64 rounded-2xl glass-card border border-[#B45309]/35 p-3 shadow-2xl z-50 space-y-3">
+            <!-- Stage Aspect Ratio -->
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-line">
+              <span class="text-[10px] font-mono font-bold text-stone uppercase">Stage Ratio</span>
+              <div class="inline-flex p-0.5 rounded-lg bg-bgdark border border-line">
+                <button id="ratio-btn-169" onclick="setAspectRatio('16:9')" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-[#1E293B] text-white transition-all">16:9</button>
+                <button id="ratio-btn-916" onclick="setAspectRatio('9:16')" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory transition-all">9:16</button>
+              </div>
+            </div>
+
+            <!-- Key Labels Mode -->
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-line">
+              <span class="text-[10px] font-mono font-bold text-stone uppercase">Key Labels</span>
+              <div class="inline-flex p-0.5 rounded-lg bg-bgdark border border-line">
+                <button id="dotmode-note" onclick="setDotLabelMode('note')" class="px-2 py-1 rounded-md text-[11px] font-mono font-bold bg-[#92400E] text-white">C D E</button>
+                <button id="dotmode-sargam" onclick="setDotLabelMode('sargam')" class="px-2 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory">Sa Re Ga</button>
+              </div>
+            </div>
+
+            <!-- 2-Octave Register Switch -->
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-line">
+              <span class="text-[10px] font-mono font-bold text-stone uppercase">Chord Octave</span>
+              <div class="inline-flex p-0.5 rounded-lg bg-bgdark border border-line">
+                <button id="menu-oct-4" onclick="setChordOctaveShift(0)" class="px-2 py-1 rounded-md text-[11px] font-mono font-bold bg-[#1E293B] text-white">Oct 4</button>
+                <button id="menu-oct-5" onclick="setChordOctaveShift(1)" class="px-2 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory">Oct 5</button>
+              </div>
+            </div>
+
+            <!-- Chart & Creator Actions -->
+            <div class="space-y-1.5">
+              <button onclick="closeHeaderOptionsMenu(); openSavedModal();" class="w-full px-3 py-2 rounded-xl bg-bgdark/70 hover:bg-white text-left text-xs font-bold text-ivory flex items-center justify-between border border-line/60">
+                <span>📂 Saved Charts</span>
+                <span id="saved-count-pill" class="px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] font-mono text-[10px] font-extrabold">0</span>
+              </button>
+
+              <button onclick="closeHeaderOptionsMenu(); saveCurrentProgression();" class="w-full px-3 py-2 rounded-xl bg-bgdark/70 hover:bg-white text-left text-xs font-bold text-[#92400E] border border-line/60">
+                💾 Save Current Chart
+              </button>
+
+              <button onclick="closeHeaderOptionsMenu(); exportPNGChart();" class="w-full px-3 py-2 rounded-xl bg-bgdark/70 hover:bg-white text-left text-xs font-bold text-ivory border border-line/60">
+                🖼️ Download PNG Chart
+              </button>
+
+              <button onclick="closeHeaderOptionsMenu(); openCreatorModal('support');" class="w-full px-3 py-2 rounded-xl bg-gradient-to-r from-[#B45309]/15 to-[#92400E]/15 hover:from-[#B45309]/25 hover:to-[#92400E]/25 text-left text-xs font-extrabold text-[#92400E] border border-[#B45309]/35">
+                ☕ Support Creator (UPI)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="toggleVideoRecording()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#B45309] to-[#92400E] hover:opacity-95 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-900/20 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-200"></span>
+          <span id="btn-record-label">Export Video (.webm)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- MAIN WORKSPACE                                            -->
+  <!-- ========================================================= -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 sm:p-5 space-y-5">
+
+    <!-- ========================================================= -->
+    <!-- TOP SECTION: ANIMATED PIANO STAGE + LESSON CONTROLS       -->
+    <!-- ========================================================= -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <!-- LEFT: STAGE PREVIEW & TRANSPORT (7 Cols) -->
+      <div class="xl:col-span-7 flex flex-col gap-3">
+        <!-- High-Res Interactive Piano Stage Canvas -->
+        <div class="rounded-2xl bg-[#CBD5E1] border border-white/80 p-3 sm:p-4 flex items-center justify-center min-h-[340px] sm:min-h-[430px] relative shadow-inner">
+          <div id="canvas-wrapper" class="w-full aspect-video max-h-[450px] relative rounded-xl overflow-hidden border border-slate-400/50 shadow-2xl transition-all duration-200">
+            <canvas id="piano-stage-canvas" class="w-full h-full block cursor-pointer" title="Tap any piano key or chord pill on stage to play"></canvas>
+            <!-- Recording Badge -->
+            <div id="rec-badge" class="hidden absolute top-3 right-3 px-3 py-1 rounded-full bg-[#881337] text-white font-mono text-xs font-bold flex items-center gap-1.5 shadow-lg animate-pulse">
+              <span class="w-2 h-2 rounded-full bg-white"></span>
+              <span id="rec-timer-txt">REC 00:00</span>
+            </div>
+          </div>
+          <span class="absolute bottom-2 right-3 text-[10px] font-mono text-stone">Tap any piano key on stage to audition</span>
+        </div>
+
+        <!-- Transport & Tempo Controls -->
+        <div class="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button onclick="resetPlayback()" class="p-2.5 rounded-xl bg-bgdark hover:bg-elevated border border-line text-stone hover:text-ivory" title="Restart">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+            <button onclick="togglePlayProgression()" id="btn-play-main" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1E293B] to-[#0F172A] hover:opacity-95 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-slate-900/20 border border-amber-300/30">
+              <span id="play-main-icon">▶</span>
+              <span id="play-main-text">Play & Animate</span>
+            </button>
+            <button onclick="toggleLoopMode()" id="btn-loop-toggle" class="px-3 py-2.5 rounded-xl bg-[#B45309]/15 border border-[#B45309]/40 text-[#92400E] font-mono text-xs font-bold">
+              Loop: ON
+            </button>
+            <button onclick="toggleSustainPedal()" id="btn-sustain-toggle" class="px-3 py-2.5 rounded-xl bg-[#1E293B]/10 border border-[#1E293B]/30 text-[#0F172A] font-mono text-xs font-bold">
+              Pedal: ON
+            </button>
+            <button onclick="toggleHighPad()" id="btn-pad-toggle" class="px-3 py-2.5 rounded-xl bg-[#92400E]/15 border border-[#92400E]/35 text-[#92400E] font-mono text-xs font-bold" title="Polished High-Octave Shimmer Pad">
+              High Pad: ON
+            </button>
+          </div>
+
+          <!-- Tempo BPM Slider -->
+          <div class="flex items-center gap-2.5 bg-bgdark px-3 py-1.5 rounded-xl border border-line">
+            <span class="text-[11px] font-mono text-stone">TEMPO</span>
+            <input id="tempo-slider" type="range" min="55" max="150" value="92" oninput="setTempoBPM(this.value)" class="w-24 sm:w-28 accent-[#92400E] h-1.5 bg-elevated rounded-lg cursor-pointer" />
+            <span id="bpm-display" class="font-mono text-xs font-extrabold text-[#92400E] w-14 text-right">92 BPM</span>
+          </div>
+        </div>
+
+        <!-- Prominent 2-Octave Switch & Chord Inversion Quick Bar -->
+        <div class="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border border-[#B45309]/35">
+          <!-- 2-Octave Register Switch -->
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-mono font-extrabold text-[#92400E] uppercase">🎹 Octave:</span>
+            <div class="inline-flex p-1 rounded-xl bg-bgdark border border-line">
+              <button id="stage-oct-4" onclick="setChordOctaveShift(0)" class="px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-[#1E293B] text-white shadow transition-all">Octave 4 (C4)</button>
+              <button id="stage-oct-5" onclick="setChordOctaveShift(1)" class="px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold text-stone hover:text-ivory transition-all">Octave 5 (C5)</button>
+            </div>
+          </div>
+
+          <!-- Instant Chord Inversion Selector for Active Step -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-mono font-extrabold text-[#92400E] uppercase mr-1">🔀 Inversion:</span>
+            <button onclick="setActiveStepInversion(0)" data-stage-inv="0" class="stage-inv-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-[#B45309] text-white shadow transition-all">Root</button>
+            <button onclick="setActiveStepInversion(1)" data-stage-inv="1" class="stage-inv-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-bgdark border border-line text-stone hover:text-ivory transition-all">1st Inv</button>
+            <button onclick="setActiveStepInversion(2)" data-stage-inv="2" class="stage-inv-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-bgdark border border-line text-stone hover:text-ivory transition-all">2nd Inv</button>
+            <button onclick="setActiveStepInversion(3)" data-stage-inv="3" class="stage-inv-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-bgdark border border-line text-stone hover:text-ivory transition-all">3rd Inv</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: LESSON SETTINGS, ACCOMPANIMENT RHYTHM & PRESETS (5 Cols) -->
+      <div class="xl:col-span-5 glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between space-y-4">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-line pb-2.5">
+            <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2 text-ivory">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#B45309]"></span>
+              Piano Lesson & Harmony Settings
+            </h2>
+            <div class="inline-flex p-0.5 rounded-lg bg-bgdark border border-line" title="Switch Chord Register between Octave 4 and Octave 5">
+              <button id="oct-btn-4" onclick="setChordOctaveShift(0)" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-[#1E293B] text-white transition-all">Oct 4 (C4)</button>
+              <button id="oct-btn-5" onclick="setChordOctaveShift(1)" class="px-2.5 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory transition-all">Oct 5 (C5)</button>
+            </div>
+          </div>
+
+          <!-- Lesson Title & Key Badge -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-[10px] font-mono font-bold text-stone uppercase">Lesson / Composition Title</label>
+              <input id="input-lesson-title" type="text" value="4-Chord Piano Anthem (C - G - Am - F)" oninput="state.title = this.value" class="w-full mt-1 px-3 py-2 rounded-xl bg-bgdark border border-line text-xs sm:text-sm font-bold text-ivory focus:outline-none focus:border-[#B45309]" />
+            </div>
+            <div>
+              <label class="text-[10px] font-mono font-bold text-stone uppercase">Key / Raag Subtitle</label>
+              <input id="input-key-badge" type="text" value="Key of C Major • I – V – vi – IV" oninput="state.subtitle = this.value" class="w-full mt-1 px-3 py-2 rounded-xl bg-bgdark border border-line text-xs sm:text-sm font-semibold text-[#92400E] focus:outline-none focus:border-[#B45309]" />
+            </div>
+          </div>
+
+          <div>
+            <label class="text-[10px] font-mono font-bold text-stone uppercase">Bottom Practice Note / Voicing Tip</label>
+            <input id="input-teaching-tip" type="text" value="Tip: Switch between Oct 4 & Oct 5 or test 1st/2nd Inversions for smooth voice leading!" oninput="state.tip = this.value" class="w-full mt-1 px-3 py-2 rounded-xl bg-bgdark border border-line text-xs text-ivory focus:outline-none focus:border-[#1E293B]" />
+          </div>
+
+          <!-- Piano Accompaniment Rhythm Pattern -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-[10px] font-mono font-bold text-stone uppercase">Piano Rhythm & Accompaniment</label>
+              <span id="strum-formula-badge" class="font-mono text-xs font-bold text-[#92400E]">Full - Chord - Bass - Chord</span>
+            </div>
+            <select id="select-strum-pattern" onchange="changeStrumPattern(this.value)" class="w-full px-3 py-2.5 rounded-xl bg-bgdark border border-line text-xs sm:text-sm font-bold text-ivory focus:outline-none focus:border-[#B45309]">
+              <option value="pop_pulse">Pop Piano Pulse (Full - Chord - Bass - Chord)</option>
+              <option value="ballad_arp">Broken Arpeggio (Root - 3rd - 5th - 8va)</option>
+              <option value="alberti">Alberti Bass (Low - High - Mid - High)</option>
+              <option value="block4">Quarter Block Chords (4/4 Pulse)</option>
+              <option value="waltz_pad">Sustained Grand + High Pad (Whole Bar)</option>
+            </select>
+
+            <!-- 8-Subdivision Visual Beat Strip -->
+            <div id="ui-strum-strip" class="grid grid-cols-8 gap-1.5 pt-1"></div>
+          </div>
+
+          <!-- Quick Ready-Made Chord Progressions -->
+          <div class="space-y-2 pt-2 border-t border-line">
+            <label class="text-[10px] font-mono font-bold text-stone uppercase">Load Preset Progression</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              <button onclick="loadPresetProgression('pop_anthem')" class="p-2.5 rounded-xl bg-bgdark hover:bg-white border border-line text-left transition-all">
+                <div class="text-xs font-bold text-[#92400E]">Pop Anthem</div>
+                <div class="font-mono text-[10px] text-stone">C - G - Am - F</div>
+              </button>
+              <button onclick="loadPresetProgression('classic_rock')" class="p-2.5 rounded-xl bg-bgdark hover:bg-white border border-line text-left transition-all">
+                <div class="text-xs font-bold text-[#1E293B]">Royal Cadence</div>
+                <div class="font-mono text-[10px] text-stone">G - D - Em - C</div>
+              </button>
+              <button onclick="loadPresetProgression('sad_ballad')" class="p-2.5 rounded-xl bg-bgdark hover:bg-white border border-line text-left transition-all">
+                <div class="text-xs font-bold text-[#1E293B]">Piano Ballad</div>
+                <div class="font-mono text-[10px] text-stone">Am - F - C - G</div>
+              </button>
+              <button onclick="loadPresetProgression('jazz_chill')" class="p-2.5 rounded-xl bg-bgdark hover:bg-white border border-line text-left transition-all">
+                <div class="text-xs font-bold text-[#92400E]">Neo-Soul 7ths</div>
+                <div class="font-mono text-[10px] text-stone">Cmaj7 - Am7 - Dm7 - G7</div>
+              </button>
+              <button onclick="loadPresetProgression('bollywood')" class="p-2.5 rounded-xl bg-bgdark hover:bg-white border border-line text-left transition-all">
+                <div class="text-xs font-bold text-[#881337]">Dramatic Minor</div>
+                <div class="font-mono text-[10px] text-stone">Em - D - C - B7</div>
+              </button>
+              <button onclick="loadPresetProgression('dream_9ths')" class="p-2.5 rounded-xl bg-bgdark hover:bg-white border border-line text-left transition-all">
+                <div class="text-xs font-bold text-[#92400E]">Lush 9ths Pad</div>
+                <div class="font-mono text-[10px] text-stone">Fmaj9 - Em7 - Dm9 - Cmaj9</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- BOTTOM SECTION: CIRCULAR MAKER, INDIAN RAAG & CHORD CHART -->
+    <!-- ========================================================= -->
+    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-5">
+      <!-- Workspace Mode Switcher -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
+        <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-bgdark border border-line">
+          <button id="ws-tab-cof" onclick="setBottomWorkspaceTab('cof')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1E293B] text-white transition-all flex items-center gap-2 shadow">
+            <span>Circular Progression Maker</span>
+          </button>
+          <button id="ws-tab-raag" onclick="setBottomWorkspaceTab('raag')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold text-stone hover:text-ivory transition-all flex items-center gap-1.5">
+            <span>🪔 Indian Classical Raags</span>
+          </button>
+          <button id="ws-tab-prog" onclick="setBottomWorkspaceTab('prog')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold text-stone hover:text-ivory transition-all">
+            Linear Chord Chart & Library
+          </button>
+        </div>
+
+        <!-- Universal 12x12 Quick Chord Adder -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-[11px] font-mono font-bold text-stone uppercase hidden sm:inline">Quick Add Chord:</span>
+          <select id="quick-root-select" class="px-2.5 py-1.5 rounded-xl bg-bgdark border border-line font-mono text-xs font-bold text-ivory focus:outline-none focus:border-[#B45309]">
+            <option value="C">C</option><option value="C#">C#</option><option value="D">D</option><option value="Eb">Eb</option>
+            <option value="E">E</option><option value="F">F</option><option value="F#">F#</option><option value="G">G</option>
+            <option value="Ab">Ab</option><option value="A">A</option><option value="Bb">Bb</option><option value="B">B</option>
+          </select>
+          <select id="quick-qual-select" class="px-2.5 py-1.5 rounded-xl bg-bgdark border border-line font-mono text-xs font-bold text-[#92400E] focus:outline-none focus:border-[#B45309]">
+            <option value="maj">Major</option>
+            <option value="min">Minor (m)</option>
+            <option value="7">Dominant 7th (7)</option>
+            <option value="maj7">Major 7th (maj7)</option>
+            <option value="m7">Minor 7th (m7)</option>
+            <option value="9">Dominant 9th (9)</option>
+            <option value="maj9">Major 9th (maj9)</option>
+            <option value="m9">Minor 9th (m9)</option>
+            <option value="dim">Diminished (dim)</option>
+            <option value="dim7">Diminished 7th (dim7)</option>
+            <option value="aug">Augmented (aug)</option>
+            <option value="m7b5">Half-Diminished (m7b5)</option>
+          </select>
+          <button onclick="quickAddAnyChord()" class="px-3.5 py-1.5 rounded-xl bg-[#B45309] hover:opacity-95 text-white font-extrabold text-xs shadow">
+            + Add Chord
+          </button>
+        </div>
+      </div>
+
+      <!-- ======================================================= -->
+      <!-- PANEL A: LINEAR CHORD PROGRESSION CHART & LIBRARY       -->
+      <!-- ======================================================= -->
+      <div id="panel-progression" class="hidden space-y-5">
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-sm sm:text-base flex items-center gap-2 text-ivory">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#B45309]"></span>
+                Your Chord Progression Chart
+                <span id="prog-bar-count" class="px-2 py-0.5 rounded-md bg-bgdark border border-line font-mono text-xs text-stone">4 Bars</span>
+              </h3>
+              <p class="text-xs text-stone">Click a chord to play, tap the inversion badge to rotate voicing, or reorder bars</p>
+            </div>
+            <button onclick="clearProgression()" class="px-3 py-1.5 rounded-xl bg-bgdark hover:bg-[#881337]/15 border border-line text-xs font-bold text-stone hover:text-[#881337]">
+              Clear All
+            </button>
+          </div>
+
+          <div id="progression-strip" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3"></div>
+        </div>
+
+        <div class="pt-4 border-t border-line space-y-3">
+          <span class="text-xs font-mono font-bold text-stone uppercase">Popular Piano Voicings (Click to Add):</span>
+          <div id="chord-library-grid" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- ======================================================= -->
+      <!-- PANEL B: CIRCULAR PROGRESSION MAKER                     -->
+      <!-- ======================================================= -->
+      <div id="panel-cof" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pt-1">
+        <!-- Left: Interactive Circular Progression Wheel (6 Cols) -->
+        <div class="lg:col-span-6 flex flex-col items-center justify-center bg-bgdark/70 rounded-2xl p-4 sm:p-5 border border-line relative">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-mono font-bold text-[#92400E] uppercase">Circular Progression Wheel</span>
+            <div class="flex items-center gap-1.5">
+              <button onclick="openCofInlinePopover(selectedCircleStepIdx)" class="px-2.5 py-1 rounded-lg bg-[#B45309]/15 hover:bg-[#B45309]/25 border border-[#B45309]/40 font-mono text-[11px] font-bold text-[#92400E]">
+                ✎ Edit Slot
+              </button>
+              <button onclick="addCircleProgressionSlot(false)" class="px-2.5 py-1 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] border border-slate-700 font-mono text-[11px] font-bold text-white">
+                + Add Slot
+              </button>
+              <button onclick="removeCircleProgressionSlot()" class="px-2.5 py-1 rounded-lg bg-card hover:bg-[#881337]/15 border border-line font-mono text-[11px] font-bold text-stone hover:text-[#881337]">
+                - Slot
+              </button>
+            </div>
+          </div>
+
+          <div class="w-full max-w-[400px] aspect-square">
+            <svg id="cof-svg-wheel" viewBox="0 0 420 420" class="w-full h-full select-none"></svg>
+          </div>
+
+          <!-- Inline Floating Chord Picker Dropdown -->
+          <div id="cof-inline-popover" class="hidden absolute z-20 inset-x-4 sm:inset-x-8 top-1/2 -translate-y-1/2 rounded-2xl bg-white/95 backdrop-blur-md border-2 border-[#B45309] p-4 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between border-b border-line pb-2">
+              <span id="cof-pop-title" class="font-mono text-xs font-extrabold text-[#92400E] uppercase">Pick Chord for Step #1</span>
+              <button onclick="closeCofInlinePopover()" class="text-stone hover:text-ivory text-sm font-bold px-1.5">✕</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-[9px] font-mono font-bold text-stone uppercase">Root Note</label>
+                <select id="cof-pop-root" onchange="applyCofInlineChange()" class="w-full mt-0.5 px-2 py-2 rounded-xl bg-elevated border border-line font-mono text-xs font-extrabold text-ivory focus:outline-none focus:border-[#B45309]">
+                  <option value="C">C</option><option value="C#">C# / Db</option><option value="D">D</option><option value="Eb">Eb / D#</option>
+                  <option value="E">E</option><option value="F">F</option><option value="F#">F# / Gb</option><option value="G">G</option>
+                  <option value="Ab">Ab / G#</option><option value="A">A</option><option value="Bb">Bb / A#</option><option value="B">B</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[9px] font-mono font-bold text-stone uppercase">Chord Type</label>
+                <select id="cof-pop-qual" onchange="applyCofInlineChange()" class="w-full mt-0.5 px-2 py-2 rounded-xl bg-elevated border border-line font-mono text-xs font-extrabold text-[#92400E] focus:outline-none focus:border-[#B45309]">
+                  <option value="maj">Major</option>
+                  <option value="min">Minor (m)</option>
+                  <option value="7">7th (7)</option>
+                  <option value="maj7">Major 7th (maj7)</option>
+                  <option value="m7">Minor 7th (m7)</option>
+                  <option value="9">9th (9)</option>
+                  <option value="maj9">Major 9th (maj9)</option>
+                  <option value="m9">Minor 9th (m9)</option>
+                  <option value="dim">Diminished (dim)</option>
+                  <option value="dim7">Dim 7th (dim7)</option>
+                  <option value="aug">Augmented (aug)</option>
+                  <option value="m7b5">Half-Dim (m7b5)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-[9px] font-mono font-bold text-stone uppercase">Inversion</label>
+                <select id="cof-pop-inv" onchange="applyCofInlineChange()" class="w-full mt-0.5 px-2 py-2 rounded-xl bg-elevated border border-line font-mono text-xs font-extrabold text-[#1E293B] focus:outline-none focus:border-[#B45309]">
+                  <option value="0">Root Pos</option>
+                  <option value="1">1st Inv</option>
+                  <option value="2">2nd Inv</option>
+                  <option value="3">3rd Inv</option>
+                </select>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button onclick="auditionActiveCofChord()" class="flex-1 py-2 rounded-xl bg-elevated hover:bg-slate-200 border border-line text-[11px] font-bold text-[#1E293B]">
+                🎹 Play Chord
+              </button>
+              <button onclick="closeCofInlinePopover(); addCircleProgressionSlot(false);" class="flex-1 py-2 rounded-xl bg-[#1E293B] hover:bg-[#0F172A] text-white text-[11px] font-bold">
+                + Add Slot
+              </button>
+              <button onclick="closeCofInlinePopover()" class="px-3 py-2 rounded-xl bg-[#B45309] text-white font-extrabold text-[11px]">
+                Done
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-4 mt-2 text-[11px] font-mono text-stone">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#1E293B]"></span> Playing Now</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#B45309]"></span> Selected Step</span>
+            <span>Tap node to play • Tap + or ✎ Edit Slot</span>
+          </div>
+        </div>
+
+        <!-- Right: Customize Selected Circular Step & Playback Controls (6 Cols) -->
+        <div class="lg:col-span-6 space-y-4">
+          <div class="rounded-2xl bg-bgdark/80 p-4 sm:p-5 border border-[#B45309]/30 space-y-4">
+            <div class="flex items-center justify-between border-b border-line pb-3">
+              <div>
+                <span class="text-[10px] font-mono font-bold text-[#92400E] uppercase">Selected Circle Step</span>
+                <h3 id="cof-active-title" class="text-xl sm:text-2xl font-extrabold text-ivory mt-0.5">Step #1: C Major (C)</h3>
+              </div>
+              <div class="text-right">
+                <span id="cof-slot-badge" class="px-2.5 py-1 rounded-lg bg-elevated border border-line font-mono text-xs font-bold text-[#92400E]">Step 1 of 4 • 1 Bar</span>
+                <div id="cof-notes-readout" class="font-mono text-xs text-stone mt-1">Voicing: C4 – E4 – G4</div>
+              </div>
+            </div>
+
+            <!-- Three Dropdowns: Root Note + Chord Quality + Inversion -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="text-[10px] font-mono font-bold text-stone uppercase">1. Root Note</label>
+                <select id="cof-root-dropdown" onchange="onCofDropdownChange()" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-elevated border border-line font-mono text-sm font-extrabold text-ivory focus:outline-none focus:border-[#B45309]">
+                  <option value="C">C</option>
+                  <option value="C#">C# / Db</option>
+                  <option value="D">D</option>
+                  <option value="Eb">Eb / D#</option>
+                  <option value="E">E</option>
+                  <option value="F">F</option>
+                  <option value="F#">F# / Gb</option>
+                  <option value="G">G</option>
+                  <option value="Ab">Ab / G#</option>
+                  <option value="A">A</option>
+                  <option value="Bb">Bb / A#</option>
+                  <option value="B">B</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-[10px] font-mono font-bold text-stone uppercase">2. Chord Type</label>
+                <select id="cof-quality-dropdown" onchange="onCofDropdownChange()" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-elevated border border-line font-mono text-sm font-extrabold text-[#92400E] focus:outline-none focus:border-[#B45309]">
+                  <option value="maj">Major (maj)</option>
+                  <option value="min">Minor (m)</option>
+                  <option value="7">Dominant 7th (7)</option>
+                  <option value="maj7">Major 7th (maj7)</option>
+                  <option value="m7">Minor 7th (m7)</option>
+                  <option value="9">Dominant 9th (9)</option>
+                  <option value="maj9">Major 9th (maj9)</option>
+                  <option value="m9">Minor 9th (m9)</option>
+                  <option value="dim">Diminished (dim)</option>
+                  <option value="dim7">Diminished 7th (dim7)</option>
+                  <option value="aug">Augmented (aug)</option>
+                  <option value="m7b5">Half-Diminished (m7b5)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-[10px] font-mono font-bold text-stone uppercase">3. Inversion</label>
+                <select id="cof-inversion-dropdown" onchange="onCofDropdownChange()" class="w-full mt-1 px-3 py-2.5 rounded-xl bg-elevated border border-line font-mono text-sm font-extrabold text-[#1E293B] focus:outline-none focus:border-[#B45309]">
+                  <option value="0">Root Position</option>
+                  <option value="1">1st Inversion</option>
+                  <option value="2">2nd Inversion</option>
+                  <option value="3">3rd Inversion</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Bar Duration & Quick Actions -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <button onclick="toggleSelectedCircleStepBars()" id="btn-cof-bars" class="py-2.5 px-3 rounded-xl bg-elevated hover:bg-white border border-line font-mono text-xs font-bold text-ivory">
+                Duration: 1 Bar
+              </button>
+              <button onclick="auditionActiveCofChord()" class="py-2.5 px-3 rounded-xl bg-elevated hover:bg-white border border-line text-xs font-bold text-[#92400E]">
+                🎹 Play Step
+              </button>
+              <button onclick="togglePlayProgression()" id="btn-cof-play-loop" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#1E293B] to-[#0F172A] hover:opacity-95 text-white font-extrabold text-xs shadow-lg border border-amber-300/30">
+                ▶ Play Circle Loop
+              </button>
+            </div>
+          </div>
+
+          <!-- Instant 12-Quality Selector -->
+          <div class="rounded-2xl bg-bgdark/80 p-4 border border-line space-y-2.5">
+            <span class="text-[11px] font-mono font-bold text-stone uppercase">Tap Any Chord Quality for Selected Step:</span>
+            <div id="cof-qualities-pills" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================= -->
+      <!-- PANEL C: INDIAN CLASSICAL RAAG & THAAT HARMONY STUDIO   -->
+      <!-- ======================================================= -->
+      <div id="panel-raag" class="hidden space-y-5 pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-bgdark/80 p-3.5 rounded-2xl border border-[#B45309]/30">
+          <div class="flex items-center gap-2.5">
+            <span class="text-lg">🪔</span>
+            <div>
+              <h3 class="font-extrabold text-sm sm:text-base text-ivory">Indian Classical Raag & Piano Harmony Studio</h3>
+              <p class="text-[11px] text-stone">Select your Tonic (Sa), explore Aroha–Avaroha & Vadi–Samvadi, and build Raag-compatible piano chord progressions</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="text-[11px] font-mono font-bold text-[#92400E] uppercase">Tonic (Sa):</label>
+            <select id="raag-sa-select" onchange="setRaagTonicSa(this.value)" class="px-3 py-1.5 rounded-xl bg-elevated border border-[#B45309]/40 font-mono text-xs font-extrabold text-ivory focus:outline-none">
+              <option value="0">C (Safed 1)</option>
+              <option value="1">C# / Db (Kali 1)</option>
+              <option value="2">D (Safed 2)</option>
+              <option value="3">D# / Eb (Kali 2)</option>
+              <option value="4">E (Safed 3)</option>
+              <option value="5">F (Safed 4)</option>
+              <option value="6">F# / Gb (Kali 3)</option>
+              <option value="7">G (Safed 5)</option>
+              <option value="8">G# / Ab (Kali 4)</option>
+              <option value="9">A (Safed 6)</option>
+              <option value="10">A# / Bb (Kali 5)</option>
+              <option value="11">B (Safed 7)</option>
+            </select>
+            <button onclick="playRaagArohaAvaroha()" class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#B45309] to-[#92400E] text-white font-extrabold text-xs shadow">
+              ▶ Play Aroha–Avaroha
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left: 14 Raag Selector Cards (5 Cols) -->
+          <div class="lg:col-span-5 space-y-2.5">
+            <span class="text-[11px] font-mono font-bold text-stone uppercase">Choose Classical Raag (14 Popular Raags):</span>
+            <div id="raag-selector-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[430px] overflow-y-auto custom-scroll pr-1"></div>
+          </div>
+
+          <!-- Right: Raag Swara Breakdown & Compatible Piano Chords (7 Cols) -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="rounded-2xl bg-bgdark/80 p-4 border border-line space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-2.5">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span id="raag-thaat-badge" class="px-2 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] font-mono text-[10px] font-bold">Kalyan Thaat</span>
+                    <span id="raag-time-badge" class="px-2 py-0.5 rounded bg-elevated text-stone font-mono text-[10px]">Pratham Prahar (Evening)</span>
+                  </div>
+                  <h4 id="raag-title-heading" class="text-xl font-extrabold text-ivory mt-1">Raag Yaman</h4>
+                  <p id="raag-mood-desc" class="text-xs text-stone mt-0.5">Serene, devotional, romantic mood defined by Tivra Madhyam (Ma#).</p>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="playRaagArohaAvaroha()" class="px-3 py-1.5 rounded-xl bg-elevated hover:bg-white border border-line font-mono text-[11px] font-bold text-[#92400E]">
+                    🔊 Aroha–Avaroha
+                  </button>
+                </div>
+              </div>
+
+              <!-- Swara Pills -->
+              <div>
+                <div class="text-[10px] font-mono font-bold text-stone uppercase mb-1.5">Raag Swaras (Click any Swara to audition):</div>
+                <div id="raag-swaras-strip" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Aroha & Avaroha Readout -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs font-mono">
+                <div class="p-2.5 rounded-xl bg-elevated/80 border border-line">
+                  <span class="text-[10px] text-[#92400E] font-bold block">AROHA (ASCENT)</span>
+                  <span id="raag-aroha-txt" class="text-ivory font-semibold">Ni Re Ga Ma# Dha Ni Sa'</span>
+                </div>
+                <div class="p-2.5 rounded-xl bg-elevated/80 border border-line">
+                  <span class="text-[10px] text-[#1E293B] font-bold block">AVAROHA (DESCENT)</span>
+                  <span id="raag-avaroha-txt" class="text-ivory font-semibold">Sa' Ni Dha Pa Ma# Ga Re Sa</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Raag-Compatible Piano Chords & Progression Builder -->
+            <div class="rounded-2xl bg-bgdark/80 p-4 border border-[#1E293B]/25 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-mono font-bold text-[#1E293B] uppercase">Raag-Compatible Piano Chords</span>
+                  <p class="text-[11px] text-stone">Click a chord card to play only • Click <strong class="text-ivory">+ Add</strong> to add to your chart</p>
+                </div>
+                <button onclick="loadRaagPresetProgression()" class="px-3 py-1.5 rounded-xl bg-[#1E293B] hover:bg-[#0F172A] text-white font-extrabold text-xs shadow">
+                  ⚡ Load Raag Progression to Wheel
+                </button>
+              </div>
+
+              <div id="raag-chords-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+              <!-- Active Progression Chart Bar inside Raag Studio (With Remove Option) -->
+              <div class="pt-3 border-t border-line space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-mono font-bold text-[#92400E] uppercase">Current Progression Chart (Click to Play • ✕ to Remove):</span>
+                  <button onclick="clearProgression()" class="text-[10px] font-mono text-stone hover:text-[#881337]">Clear All</button>
+                </div>
+                <div id="raag-active-chart-list" class="flex flex-wrap gap-1.5"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: SAVED CHARTS                                     -->
+  <!-- ========================================================= -->
+  <div id="saved-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-5 space-y-4 border border-line shadow-2xl">
+      <div class="flex items-center justify-between border-b border-line pb-3">
+        <h3 class="font-extrabold text-base text-ivory">Saved Piano Progression Charts</h3>
+        <button onclick="closeSavedModal()" class="text-stone hover:text-ivory font-bold text-lg">✕</button>
+      </div>
+      <div id="saved-list-container" class="space-y-2.5 max-h-80 overflow-y-auto custom-scroll"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: CREATOR SUPPORT (UPI) & PRO SUBSCRIPTION         -->
+  <!-- ========================================================= -->
+  <div id="creator-pro-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="glass-card rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-5 border border-[#B45309]/40 shadow-2xl my-auto">
+      <!-- Header -->
+      <div class="flex items-start justify-between gap-3 border-b border-line pb-3.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-[#B45309]/15 border border-[#B45309]/35 text-[#92400E] font-mono text-[10px] font-extrabold uppercase">PianoMotion Studio</span>
+            <span id="modal-pro-status-pill" class="px-2 py-0.5 rounded-full bg-elevated text-stone font-mono text-[10px] font-bold">FREE TIER</span>
+          </div>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-ivory mt-1">Upgrade to PRO & Support Creator</h3>
+          <p class="text-xs text-stone">Unlock all 14 Indian Classical Raags, advanced piano rhythms, and premium chord progressions.</p>
+        </div>
+        <button onclick="closeCreatorModal()" class="p-1.5 rounded-xl bg-elevated hover:bg-white text-stone hover:text-ivory font-bold text-base">✕</button>
+      </div>
+
+      <!-- Mode Switcher Tabs inside Modal -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-bgdark border border-line">
+        <button id="modal-tab-pro" onclick="switchCreatorModalTab('pro')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-[#1E293B] to-[#0F172A] text-white shadow transition-all">
+          ★ Unlock PRO Subscription
+        </button>
+        <button id="modal-tab-support" onclick="switchCreatorModalTab('support')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold text-stone hover:text-ivory transition-all">
+          ☕ Support Creator (UPI Tip)
+        </button>
+      </div>
+
+      <!-- TAB A: PRO SUBSCRIPTION PLANS -->
+      <div id="modal-body-pro" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div onclick="selectPaymentPlan('pro_monthly', 199, 'PianoMotion PRO Monthly')" id="plan-card-monthly" class="cursor-pointer rounded-2xl p-4 bg-bgdark/70 border-2 border-[#B45309] space-y-2 transition-all">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-[#92400E] uppercase">Monthly Pass</span>
+              <span class="px-2 py-0.5 rounded bg-[#B45309] text-white font-mono text-[10px] font-extrabold">POPULAR</span>
+            </div>
+            <div class="text-2xl font-extrabold text-ivory">₹199 <span class="text-xs font-normal text-stone">/ month</span></div>
+            <ul class="text-[11px] text-stone space-y-1 pt-1">
+              <li>✓ All 14 Indian Classical Raags</li>
+              <li>✓ All Piano Rhythm & Arpeggio Styles</li>
+              <li>✓ All 7th, 9th & Minor Preset Progressions</li>
+            </ul>
+          </div>
+
+          <div onclick="selectPaymentPlan('pro_lifetime', 699, 'PianoMotion PRO Lifetime')" id="plan-card-lifetime" class="cursor-pointer rounded-2xl p-4 bg-bgdark/70 border border-line hover:border-[#1E293B]/45 space-y-2 transition-all">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-[#1E293B] uppercase">Lifetime Access</span>
+              <span class="px-2 py-0.5 rounded bg-[#1E293B]/15 text-[#1E293B] font-mono text-[10px] font-extrabold">BEST VALUE</span>
+            </div>
+            <div class="text-2xl font-extrabold text-ivory">₹699 <span class="text-xs font-normal text-stone">one-time</span></div>
+            <ul class="text-[11px] text-stone space-y-1 pt-1">
+              <li>✓ Permanent PRO Unlock on This Device</li>
+              <li>✓ Unlimited HD Video (.webm) & PNG Exports</li>
+              <li>✓ Direct Creator Priority Support</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB B: SUPPORT CREATOR (UPI TIP JAR) -->
+      <div id="modal-body-support" class="hidden space-y-3">
+        <p class="text-xs text-stone">Enjoying PianoMotion Studio? Send a voluntary chai/coffee tip directly via UPI to keep new Raags and Grand Piano features coming!</p>
+        <div class="grid grid-cols-4 gap-2">
+          <button onclick="selectPaymentPlan('tip_51', 51, 'Creator Support Tip')" class="tip-amt-btn py-2.5 rounded-xl bg-bgdark border-2 border-[#B45309] font-mono text-sm font-extrabold text-[#92400E]">₹51</button>
+          <button onclick="selectPaymentPlan('tip_101', 101, 'Creator Support Tip')" class="tip-amt-btn py-2.5 rounded-xl bg-bgdark border border-line hover:border-[#B45309]/50 font-mono text-sm font-extrabold text-ivory">₹101</button>
+          <button onclick="selectPaymentPlan('tip_251', 251, 'Creator Support Tip')" class="tip-amt-btn py-2.5 rounded-xl bg-bgdark border border-line hover:border-[#B45309]/50 font-mono text-sm font-extrabold text-ivory">₹251</button>
+          <button onclick="selectPaymentPlan('tip_501', 501, 'Creator Support Tip')" class="tip-amt-btn py-2.5 rounded-xl bg-bgdark border border-line hover:border-[#B45309]/50 font-mono text-sm font-extrabold text-ivory">₹501</button>
+        </div>
+      </div>
+
+      <!-- UPI PAYMENT BOX & QR GENERATOR -->
+      <div class="rounded-2xl bg-bgdark/90 p-4 border border-line grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+        <!-- QR Code Canvas -->
+        <div class="sm:col-span-4 flex flex-col items-center justify-center bg-white p-2.5 rounded-2xl shadow-inner mx-auto border border-line">
+          <canvas id="upi-qr-canvas" width="144" height="144" class="block"></canvas>
+          <span class="text-[9px] font-mono font-extrabold text-slate-800 mt-1">SCAN WITH ANY UPI APP</span>
+        </div>
+
+        <!-- UPI ID & Direct Pay Action -->
+        <div class="sm:col-span-8 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-mono font-bold text-stone uppercase">Selected Amount:</span>
+            <span id="upi-selected-amount-badge" class="font-mono text-base font-extrabold text-[#92400E]">₹199 (PRO Monthly)</span>
+          </div>
+
+          <!-- Official Creator UPI ID (Locked for Visitors) -->
+          <div>
+            <div class="flex items-center justify-between">
+              <label class="text-[10px] font-mono text-stone uppercase">Official Creator UPI ID (Direct Bank Transfer):</label>
+              <span class="text-[10px] font-mono font-bold text-[#1E293B]">🔒 Verified & Locked</span>
+            </div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <input id="creator-upi-input" type="text" value="9977521172@ybl" readonly class="flex-1 px-3 py-2 rounded-xl bg-elevated border border-line font-mono text-xs font-extrabold text-ivory select-all cursor-default focus:outline-none" />
+              <button onclick="copyCreatorUpiId()" class="px-3 py-2 rounded-xl bg-[#1E293B] hover:bg-[#0F172A] text-white font-mono text-xs font-extrabold">Copy</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <a id="upi-deep-link-btn" href="upi://pay?pa=9977521172@ybl&pn=PianoMotion%20Studio&am=199&cu=INR" onclick="onUpiAppLinkClick()" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#1E293B] to-[#0F172A] hover:opacity-95 text-white font-extrabold text-xs text-center shadow-lg">
+              📱 Pay ₹199 via UPI App (GPay / PhonePe / Paytm)
+            </a>
+          </div>
+          <a id="whatsapp-proof-link" href="https://wa.me/919977521172?text=Hi%20Creator!%20I%20just%20paid%20for%20PianoMotion%20PRO.%20Please%20share%20my%20unlock%20code." target="_blank" rel="noopener" class="block w-full py-2 px-3 rounded-xl bg-elevated hover:bg-white border border-line text-center font-mono text-[11px] font-bold text-ivory">
+            💬 Send Payment Screenshot on WhatsApp
+          </a>
+        </div>
+      </div>
+
+      <!-- INSTANT ACTIVATION CODE / UTR VERIFICATION -->
+      <div id="pro-activation-box" class="rounded-2xl bg-elevated/90 p-3.5 border border-[#B45309]/30 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <span class="text-[11px] font-mono font-bold text-[#92400E] uppercase">Already Paid? Enter 12-Digit UPI UTR / Unlock Code:</span>
+          <span class="text-[10px] font-mono text-stone">Demo Code: <strong class="text-ivory">PIANO2026</strong></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="pro-utr-input" type="text" placeholder="Enter 12-digit UPI Ref / UTR or PIANO2026" class="flex-1 px-3 py-2 rounded-xl bg-white border border-line font-mono text-xs text-ivory focus:outline-none focus:border-[#B45309]" />
+          <button onclick="verifyAndUnlockPro()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-[#B45309] to-[#92400E] text-white font-extrabold text-xs shadow">
+            Unlock PRO
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT ENGINE: CONCERT GRAND + POLISHED SHIMMER PAD    -->
+  <!-- ========================================================= -->
+  <script>
+    // ---------------------------------------------------------
+    // 1. TOAST NOTIFICATIONS
+    // ---------------------------------------------------------
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      const div = document.createElement('div');
+      const border = type === 'success' ? 'border-[#1E293B]/60' : type === 'warn' ? 'border-[#881337]/70' : 'border-[#B45309]/50';
+      div.className = `pointer-events-auto px-4 py-2.5 rounded-xl glass-card border ${border} text-ivory text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2 transition-all duration-300`;
+      div.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#B45309]"></span><span>${msg}</span>`;
+      box.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(-6px)';
+        setTimeout(() => div.remove(), 300);
+      }, 2800);
+    }
+
+    // ---------------------------------------------------------
+    // 2. CONCERT GRAND PIANO + POLISHED HIGH-OCTAVE SHIMMER PAD
+    // ---------------------------------------------------------
+    let audioCtx = null;
+    let masterGain = null;
+    let pianoBus = null;
+    let padBus = null;
+    let streamDest = null;
+
+    function createStudioReverbIR(ctx, duration = 2.4, decay = 2.6) {
+      const rate = ctx.sampleRate;
+      const len = Math.floor(rate * duration);
+      const ir = ctx.createBuffer(2, len, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, decay);
+          d[i] = (Math.random() * 2 - 1) * env * 0.45;
+        }
+      }
+      return ir;
+    }
+
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.78;
+
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.value = -16;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 3.5;
+        compressor.attack.value = 0.008;
+        compressor.release.value = 0.22;
+
+        const convolver = audioCtx.createConvolver();
+        convolver.buffer = createStudioReverbIR(audioCtx, 2.3, 2.5);
+
+        const dryGain = audioCtx.createGain();
+        dryGain.gain.value = 0.85;
+
+        const wetGain = audioCtx.createGain();
+        wetGain.gain.value = 0.36;
+
+        pianoBus = audioCtx.createGain();
+        pianoBus.gain.value = 0.9;
+
+        padBus = audioCtx.createGain();
+        padBus.gain.value = 0.42;
+
+        streamDest = audioCtx.createMediaStreamDestination();
+
+        pianoBus.connect(dryGain);
+        pianoBus.connect(convolver);
+
+        padBus.connect(convolver);
+        const padDry = audioCtx.createGain();
+        padDry.gain.value = 0.45;
+        padBus.connect(padDry);
+        padDry.connect(dryGain);
+
+        convolver.connect(wetGain);
+        dryGain.connect(compressor);
+        wetGain.connect(compressor);
+        compressor.connect(masterGain);
+
+        masterGain.connect(audioCtx.destination);
+        masterGain.connect(streamDest);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    const CHROMATIC_NOTES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const SARGAM_NOTES    = ['Sa', 're', 'Re', 'ga', 'Ga', 'Ma', 'Ma#', 'Pa', 'dha', 'Dha', 'ni', 'Ni'];
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function midiToNoteName(midi, includeOct = false) {
+      const semi = ((midi % 12) + 12) % 12;
+      const oct = Math.floor(midi / 12) - 1;
+      const base = (state && state.labelMode === 'sargam')
+        ? SARGAM_NOTES[semi]
+        : CHROMATIC_NOTES[semi];
+      return includeOct ? `${base}${oct}` : base;
+    }
+
+    const activeKeyGlow = {};
+
+    function triggerGrandPianoVoice(midi, delaySec = 0, duration = 2.3, velocity = 0.8) {
+      ensureAudio();
+      const freq = midiToFreq(midi);
+      const now = audioCtx.currentTime + delaySec;
+      const hold = state.sustain ? duration * 1.45 : duration * 0.72;
+
+      const oscFund = audioCtx.createOscillator();
+      const oscWarm = audioCtx.createOscillator();
+      const oscHarm = audioCtx.createOscillator();
+      const osc3rd  = audioCtx.createOscillator();
+
+      oscFund.type = 'triangle';
+      oscWarm.type = 'sine';
+      oscHarm.type = 'sine';
+      osc3rd.type  = 'sine';
+
+      oscFund.frequency.setValueAtTime(freq, now);
+      oscWarm.frequency.setValueAtTime(freq * 1.0018, now);
+      oscHarm.frequency.setValueAtTime(freq * 2.0, now);
+      osc3rd.frequency.setValueAtTime(freq * 3.0, now);
+
+      const gFund = audioCtx.createGain();
+      const gWarm = audioCtx.createGain();
+      const gHarm = audioCtx.createGain();
+      const g3rd  = audioCtx.createGain();
+
+      gFund.gain.value = 0.56;
+      gWarm.gain.value = 0.42;
+      gHarm.gain.setValueAtTime(0.24 * velocity, now);
+      gHarm.gain.exponentialRampToValueAtTime(0.015, now + hold * 0.65);
+      g3rd.gain.setValueAtTime(0.09 * velocity, now);
+      g3rd.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.Q.value = 1.1;
+      const startCutoff = Math.min(6400, freq * (4.2 + velocity * 3.5));
+      filter.frequency.setValueAtTime(startCutoff, now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.45), now + hold);
+
+      const env = audioCtx.createGain();
+      const peak = 0.32 * velocity;
+      env.gain.setValueAtTime(0.0008, now);
+      env.gain.linearRampToValueAtTime(peak, now + 0.012);
+      env.gain.exponentialRampToValueAtTime(peak * 0.48, now + 0.28);
+      env.gain.exponentialRampToValueAtTime(0.0008, now + hold);
+
+      oscFund.connect(gFund); gFund.connect(filter);
+      oscWarm.connect(gWarm); gWarm.connect(filter);
+      oscHarm.connect(gHarm); gHarm.connect(filter);
+      osc3rd.connect(g3rd);   g3rd.connect(filter);
+
+      filter.connect(env);
+      env.connect(pianoBus);
+
+      [oscFund, oscWarm, oscHarm, osc3rd].forEach(o => {
+        o.start(now);
+        o.stop(now + hold + 0.06);
+      });
+
+      setTimeout(() => {
+        activeKeyGlow[midi] = 1.0;
+      }, delaySec * 1000);
+    }
+
+    function triggerHighPolishedPad(midis, duration = 2.8) {
+      if (!state.highPad || !midis || !midis.length) return;
+      ensureAudio();
+      const now = audioCtx.currentTime;
+      const hold = duration + 0.85;
+
+      const upperNotes = midis.slice(1).map(m => (m < 72 ? m + 12 : m));
+      const padMidis = [...new Set(upperNotes)];
+
+      padMidis.forEach((m, idx) => {
+        const freq = midiToFreq(m);
+        const oscA = audioCtx.createOscillator();
+        const oscB = audioCtx.createOscillator();
+        const oscAir = audioCtx.createOscillator();
+
+        oscA.type = 'sine';
+        oscB.type = 'triangle';
+        oscAir.type = 'sine';
+
+        oscA.frequency.setValueAtTime(freq * 0.996, now);
+        oscB.frequency.setValueAtTime(freq * 1.004, now);
+        oscAir.frequency.setValueAtTime(freq * 2.0, now);
+
+        const gAir = audioCtx.createGain();
+        gAir.gain.value = 0.14;
+
+        const padFilter = audioCtx.createBiquadFilter();
+        padFilter.type = 'lowpass';
+        padFilter.Q.value = 0.8;
+        padFilter.frequency.setValueAtTime(1450, now);
+        padFilter.frequency.linearRampToValueAtTime(2400, now + hold * 0.45);
+        padFilter.frequency.exponentialRampToValueAtTime(1100, now + hold);
+
+        const padEnv = audioCtx.createGain();
+        const level = 0.11 / Math.sqrt(padMidis.length);
+        padEnv.gain.setValueAtTime(0.0005, now);
+        padEnv.gain.linearRampToValueAtTime(level, now + 0.32 + idx * 0.04);
+        padEnv.gain.setValueAtTime(level * 0.88, now + Math.max(0.4, hold - 0.65));
+        padEnv.gain.exponentialRampToValueAtTime(0.0005, now + hold);
+
+        oscA.connect(padFilter);
+        oscB.connect(padFilter);
+        oscAir.connect(gAir);
+        gAir.connect(padFilter);
+        padFilter.connect(padEnv);
+        padEnv.connect(padBus);
+
+        [oscA, oscB, oscAir].forEach(o => {
+          o.start(now);
+          o.stop(now + hold + 0.08);
+        });
+      });
+    }
+
+    function playPianoChord(chordObj, style = 'full', subBeat = 0) {
+      if (!chordObj) return;
+      ensureAudio();
+      const midis = chordObj.midis;
+      const barSec = (60 / state.bpm) * 4;
+
+      if (style === 'full') {
+        midis.forEach((m, i) => {
+          triggerGrandPianoVoice(m, i * 0.018, barSec * 0.85, i === 0 ? 0.9 : 0.78);
+        });
+        triggerHighPolishedPad(midis, barSec * 0.92);
+      } else if (style === 'bass') {
+        triggerGrandPianoVoice(midis[0], 0, barSec * 0.55, 0.92);
+      } else if (style === 'chord') {
+        midis.slice(1).forEach((m, i) => {
+          triggerGrandPianoVoice(m, i * 0.012, barSec * 0.48, 0.74);
+        });
+      } else if (style === 'arp') {
+        const idx = subBeat % midis.length;
+        triggerGrandPianoVoice(midis[idx], 0, barSec * 0.62, 0.8);
+        if (subBeat === 0) triggerHighPolishedPad(midis, barSec * 0.95);
+      } else if (style === 'alberti') {
+        const order = [0, midis.length - 1, Math.min(1, midis.length - 1), midis.length - 1];
+        const m = midis[order[subBeat % 4]];
+        triggerGrandPianoVoice(m, 0, barSec * 0.45, 0.76);
+        if (subBeat === 0) triggerHighPolishedPad(midis, barSec * 0.95);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 3. UNIVERSAL 144-CHORD PIANO VOICING ENGINE & PATTERNS
+    // ---------------------------------------------------------
+    const CHORD_QUALITIES = {
+      maj:   { suffix: '',     full: 'Major',            intervals: [0, 4, 7] },
+      min:   { suffix: 'm',    full: 'Minor',            intervals: [0, 3, 7] },
+      '7':   { suffix: '7',    full: 'Dominant 7th',     intervals: [0, 4, 7, 10] },
+      maj7:  { suffix: 'maj7', full: 'Major 7th',        intervals: [0, 4, 7, 11] },
+      m7:    { suffix: 'm7',   full: 'Minor 7th',        intervals: [0, 3, 7, 10] },
+      '9':   { suffix: '9',    full: 'Dominant 9th',     intervals: [0, 4, 7, 10, 14] },
+      maj9:  { suffix: 'maj9', full: 'Major 9th',        intervals: [0, 4, 7, 11, 14] },
+      m9:    { suffix: 'm9',   full: 'Minor 9th',        intervals: [0, 3, 7, 10, 14] },
+      dim:   { suffix: 'dim',  full: 'Diminished',       intervals: [0, 3, 6] },
+      dim7:  { suffix: 'dim7', full: 'Diminished 7th',   intervals: [0, 3, 6, 9] },
+      aug:   { suffix: 'aug',  full: 'Augmented',        intervals: [0, 4, 8] },
+      m7b5:  { suffix: 'm7b5', full: 'Half-Diminished',  intervals: [0, 3, 6, 10] }
+    };
+
+    const CHORD_DB = {};
+
+    function generatePianoVoicing(rootName, qualKey) {
+      const rootSemi = CHROMATIC_NOTES.indexOf(rootName);
+      const qMeta = CHORD_QUALITIES[qualKey] || CHORD_QUALITIES.maj;
+      const key = `${rootName}_${qualKey}`;
+      const fullName = `${rootName}${qMeta.suffix}`;
+
+      const bassMidi = 48 + rootSemi; // C3..B3
+      const rhBase   = 60 + rootSemi; // C4..B4
+      const midis = [bassMidi];
+
+      qMeta.intervals.forEach(iv => {
+        let m = rhBase + iv;
+        if (m > 84) m -= 12;
+        midis.push(m);
+      });
+
+      const notes = qMeta.intervals.map(iv => CHROMATIC_NOTES[(rootSemi + iv) % 12]);
+      return {
+        key,
+        name: fullName,
+        full: `${rootName} ${qMeta.full}`,
+        midis,
+        notes
+      };
+    }
+
+    CHROMATIC_NOTES.forEach(r => {
+      Object.keys(CHORD_QUALITIES).forEach(q => {
+        const obj = generatePianoVoicing(r, q);
+        CHORD_DB[obj.key] = obj;
+      });
+    });
+
+    function getChordObj(key, inversion = 0, octShift = null) {
+      const base = CHORD_DB[key] || CHORD_DB.C_maj;
+      const shift = octShift !== null ? octShift : (state ? (state.chordOctaveShift || 0) : 0);
+      const inv = Math.max(0, Math.min(3, parseInt(inversion, 10) || 0));
+
+      const bassMidi = base.midis[0];
+      let upper = [...base.midis.slice(1)];
+
+      for (let i = 0; i < inv && upper.length > 1; i++) {
+        const lowest = upper.shift();
+        upper.push(lowest + 12);
+      }
+
+      if (shift > 0) {
+        upper = upper.map(m => Math.min(84, m + 12 * shift));
+      }
+
+      if (upper.some(m => m > 84)) {
+        upper = upper.map(m => m - 12);
+      }
+
+      const midis = [bassMidi, ...upper];
+      const invLabels = ['Root Pos', '1st Inv', '2nd Inv', '3rd Inv'];
+      const lowestUpperName = upper.length ? midiToNoteName(upper[0], false) : '';
+      const displayName = (inv > 0 && lowestUpperName && lowestUpperName !== base.notes[0])
+        ? `${base.name}/${lowestUpperName}`
+        : base.name;
+
+      return {
+        ...base,
+        name: displayName,
+        baseName: base.name,
+        inversion: inv,
+        invLabel: invLabels[inv] || 'Root Pos',
+        midis
+      };
+    }
+
+    const PIANO_PATTERNS = {
+      pop_pulse:  { label: 'Full - Chord - Bass - Chord', steps: ['F', '-', 'C', '-', 'B', '-', 'C', '-'], pro: false },
+      ballad_arp: { label: 'Root - 3rd - 5th - 8va',      steps: ['A', 'A', 'A', 'A', 'A', 'A', 'A', 'A'], pro: false },
+      alberti:    { label: 'Low - High - Mid - High',     steps: ['L', 'L', 'L', 'L', 'L', 'L', 'L', 'L'], pro: true },
+      block4:     { label: 'Quarter Block Chords',        steps: ['F', '-', 'F', '-', 'F', '-', 'F', '-'], pro: true },
+      waltz_pad:  { label: 'Sustained Grand Pad',         steps: ['F', '-', '-', '-', '-', '-', '-', '-'], pro: true }
+    };
+
+    const FREE_RAAG_KEYS = ['yaman', 'bhupali', 'bhairav', 'kafi'];
+    const FREE_PRESET_KEYS = ['pop_anthem', 'classic_rock'];
+    const PRO_STORAGE_KEY = 'pianomotion_pro_unlocked_v1';
+    const CREATOR_OFFICIAL_UPI = '9977521172@ybl';
+    const CREATOR_SECRET_KEY   = 'PIANO2026';
+    const CREATOR_WHATSAPP_NUM = '919977521172';
+
+    // ---------------------------------------------------------
+    // 4. APPLICATION STATE & PRESETS
+    // ---------------------------------------------------------
+    let state = {
+      ratio: '16:9',
+      labelMode: 'note',
+      chordOctaveShift: 0,
+      title: '4-Chord Piano Anthem (C - G - Am - F)',
+      subtitle: 'Key of C Major • I – V – vi – IV',
+      tip: 'Tip: Switch between Oct 4 & Oct 5 or test 1st/2nd Inversions for smooth voice leading!',
+      bpm: 92,
+      strumKey: 'pop_pulse',
+      loop: true,
+      sustain: true,
+      highPad: true,
+      isPro: localStorage.getItem(PRO_STORAGE_KEY) === 'true',
+      creatorUpi: CREATOR_OFFICIAL_UPI,
+      isPlaying: false,
+      activeStepIndex: 0,
+      activeSubBeat: 0,
+      barCounterWithinChord: 0,
+      activeRaagKey: 'yaman',
+      raagSaSemi: 0,
+      progression: [
+        { chordKey: 'C_maj', bars: 1, inv: 0 },
+        { chordKey: 'G_maj', bars: 1, inv: 0 },
+        { chordKey: 'A_min', bars: 1, inv: 0 },
+        { chordKey: 'F_maj', bars: 1, inv: 0 }
+      ]
+    };
+
+    let stepTimer = null;
+    let previewOverrideChord = null;
+    let selectedCircleStepIdx = 0;
+
+    const PRESET_PROGRESSIONS = {
+      pop_anthem: {
+        title: '4-Chord Piano Anthem (C - G - Am - F)',
+        sub: 'Key of C Major • I – V – vi – IV',
+        tip: 'Keep the left-hand bass octave solid while the High Pad shimmers above!',
+        bpm: 94,
+        strum: 'pop_pulse',
+        seq: ['C_maj', 'G_maj', 'A_min', 'F_maj']
+      },
+      classic_rock: {
+        title: 'Royal Piano Cadence (G - D - Em - C)',
+        sub: 'Key of G Major • I – V – vi – IV',
+        tip: 'Use smooth right-hand inversions between G, D, Em, and C.',
+        bpm: 98,
+        strum: 'pop_pulse',
+        seq: ['G_maj', 'D_maj', 'E_min', 'C_maj']
+      },
+      sad_ballad: {
+        title: 'Emotional Piano Ballad (Am - F - C - G)',
+        sub: 'Key of A Minor • vi – IV – I – V',
+        tip: 'Hold the sustain pedal through each bar for concert grand resonance.',
+        bpm: 80,
+        strum: 'ballad_arp',
+        seq: ['A_min', 'F_maj', 'C_maj', 'G_maj']
+      },
+      jazz_chill: {
+        title: 'Neo-Soul 7ths & Pad (Cmaj7 - Am7 - Dm7 - G7)',
+        sub: 'Key of C Major • Imaj7 – vi7 – ii7 – V7',
+        tip: 'Let the 7th extensions blend with the polished high-octave shimmer pad.',
+        bpm: 78,
+        strum: 'waltz_pad',
+        seq: ['C_maj7', 'A_m7', 'D_m7', 'G_7']
+      },
+      bollywood: {
+        title: 'Dramatic Minor Progression (Em - D - C - B7)',
+        sub: 'Key of E Minor • Andalusian Cadence',
+        tip: 'Accent the B7 dominant chord before resolving back to E Minor!',
+        bpm: 88,
+        strum: 'pop_pulse',
+        seq: ['E_min', 'D_maj', 'C_maj', 'B_7']
+      },
+      dream_9ths: {
+        title: 'Lush 9ths Cinema Pad (Fmaj9 - Em7 - Dm9 - Cmaj9)',
+        sub: 'Key of C Major • Extended Voicings',
+        tip: 'High Pad adds crystalline harmonic shimmer on every 9th chord.',
+        bpm: 74,
+        strum: 'waltz_pad',
+        seq: ['F_maj9', 'E_m7', 'D_m9', 'C_maj9']
+      }
+    };
+
+    // ---------------------------------------------------------
+    // 5. INDIAN CLASSICAL RAAG DATABASE & HARMONY STUDIO
+    // ---------------------------------------------------------
+    const RAAG_DB = {
+      yaman: {
+        name: 'Raag Yaman',
+        thaat: 'Kalyan Thaat',
+        time: 'Pratham Prahar (Evening)',
+        mood: 'Serene, devotional, romantic mood defined by Tivra Madhyam (Ma#).',
+        aroha: "Ni Re Ga Ma# Dha Ni Sa'",
+        avaroha: "Sa' Ni Dha Pa Ma# Ga Re Sa",
+        offsets: [0, 2, 4, 6, 7, 9, 11],
+        swaraNames: ['Sa', 'Re', 'Ga', 'Ma#', 'Pa', 'Dha', 'Ni'],
+        vadi: 'Ga',
+        samvadi: 'Ni',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Tonic (I)' },
+          { off: 7, q: 'maj',  role: 'Pa Fifth (V)' },
+          { off: 2, q: 'maj',  role: 'Re Major (II)' },
+          { off: 9, q: 'min',  role: 'Dha Minor (vi)' },
+          { off: 4, q: 'min',  role: 'Ga Minor (iii)' },
+          { off: 0, q: 'maj7', role: 'Sa Maj7 Shimmer' }
+        ],
+        presetProg: {
+          title: 'Raag Yaman Piano Fusion',
+          seq: [{ off: 0, q: 'maj' }, { off: 2, q: 'maj' }, { off: 9, q: 'min' }, { off: 7, q: 'maj' }]
+        }
+      },
+      bhupali: {
+        name: 'Raag Bhupali',
+        thaat: 'Kalyan Thaat (Audav)',
+        time: 'Pratham Prahar (Night)',
+        mood: 'Peaceful, majestic 5-swara pentatonic Raag omitting Ma and Ni.',
+        aroha: "Sa Re Ga Pa Dha Sa'",
+        avaroha: "Sa' Dha Pa Ga Re Sa",
+        offsets: [0, 2, 4, 7, 9],
+        swaraNames: ['Sa', 'Re', 'Ga', 'Pa', 'Dha'],
+        vadi: 'Ga',
+        samvadi: 'Dha',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Tonic (I)' },
+          { off: 9, q: 'min',  role: 'Dha Relative Min' },
+          { off: 7, q: 'maj',  role: 'Pa Fifth (V)' },
+          { off: 4, q: 'min',  role: 'Ga Minor (iii)' },
+          { off: 0, q: 'maj9', role: 'Sa Maj9 Open' },
+          { off: 9, q: 'm7',   role: 'Dha m7 Pentatonic' }
+        ],
+        presetProg: {
+          title: 'Raag Bhupali Meditative Chords',
+          seq: [{ off: 0, q: 'maj' }, { off: 9, q: 'min' }, { off: 7, q: 'maj' }, { off: 0, q: 'maj9' }]
+        }
+      },
+      bhairav: {
+        name: 'Raag Bhairav',
+        thaat: 'Bhairav Thaat',
+        time: 'Sandhiprakash (Dawn)',
+        mood: 'Solemn, majestic morning Raag featuring Komal Re and Komal Dha.',
+        aroha: "Sa re Ga Ma Pa dha Ni Sa'",
+        avaroha: "Sa' Ni dha Pa Ma Ga re Sa",
+        offsets: [0, 1, 4, 5, 7, 8, 11],
+        swaraNames: ['Sa', 're', 'Ga', 'Ma', 'Pa', 'dha', 'Ni'],
+        vadi: 'dha',
+        samvadi: 're',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Tonic (I)' },
+          { off: 1, q: 'maj',  role: 'Komal re (bII)' },
+          { off: 5, q: 'min',  role: 'Ma Minor (iv)' },
+          { off: 8, q: 'maj',  role: 'Komal dha (bVI)' },
+          { off: 4, q: 'dim',  role: 'Ga Dim Passing' },
+          { off: 0, q: '7',    role: 'Sa Dominant Tension' }
+        ],
+        presetProg: {
+          title: 'Raag Bhairav Dawn Harmony',
+          seq: [{ off: 0, q: 'maj' }, { off: 1, q: 'maj' }, { off: 5, q: 'min' }, { off: 0, q: 'maj' }]
+        }
+      },
+      kafi: {
+        name: 'Raag Kafi',
+        thaat: 'Kafi Thaat',
+        time: 'Late Evening / Spring',
+        mood: 'Expressive, folk & Thumri-rich Raag with Komal Ga and Komal Ni.',
+        aroha: "Sa Re ga Ma Pa Dha ni Sa'",
+        avaroha: "Sa' ni Dha Pa Ma ga Re Sa",
+        offsets: [0, 2, 3, 5, 7, 9, 10],
+        swaraNames: ['Sa', 'Re', 'ga', 'Ma', 'Pa', 'Dha', 'ni'],
+        vadi: 'Pa',
+        samvadi: 'Sa',
+        chords: [
+          { off: 0, q: 'min',  role: 'Sa Minor Tonic (i)' },
+          { off: 5, q: 'maj',  role: 'Ma Major (IV)' },
+          { off: 10, q: 'maj', role: 'Komal ni (bVII)' },
+          { off: 7, q: 'min',  role: 'Pa Minor (v)' },
+          { off: 3, q: 'maj',  role: 'Komal ga (bIII)' },
+          { off: 0, q: 'm7',   role: 'Sa Minor 7th' }
+        ],
+        presetProg: {
+          title: 'Raag Kafi Soulful Groove',
+          seq: [{ off: 0, q: 'min' }, { off: 10, q: 'maj' }, { off: 5, q: 'maj' }, { off: 0, q: 'm7' }]
+        }
+      },
+      khamaj: {
+        name: 'Raag Khamaj',
+        thaat: 'Khamaj Thaat',
+        time: 'Dwitiya Prahar (Night)',
+        mood: 'Romantic, light-classical Thumri & Ghazal Raag using Shuddha Ni in Aroha and Komal ni in Avaroha.',
+        aroha: "Sa Ga Ma Pa Dha Ni Sa'",
+        avaroha: "Sa' ni Dha Pa Ma Ga Re Sa",
+        offsets: [0, 2, 4, 5, 7, 9, 10, 11],
+        swaraNames: ['Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Dha', 'ni', 'Ni'],
+        vadi: 'Ga',
+        samvadi: 'Ni',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Tonic (I)' },
+          { off: 5, q: 'maj',  role: 'Ma Fourth (IV)' },
+          { off: 10, q: 'maj', role: 'Komal ni (bVII)' },
+          { off: 9, q: 'min',  role: 'Dha Minor (vi)' },
+          { off: 2, q: 'min',  role: 'Re Minor (ii)' },
+          { off: 0, q: '7',    role: 'Sa Khamaj 7th' }
+        ],
+        presetProg: {
+          title: 'Raag Khamaj Thumri Harmony',
+          seq: [{ off: 0, q: 'maj' }, { off: 5, q: 'maj' }, { off: 10, q: 'maj' }, { off: 0, q: 'maj' }]
+        }
+      },
+      darbari: {
+        name: 'Raag Darbari Kanada',
+        thaat: 'Asavari Thaat',
+        time: 'Midnight (Madhyaratri)',
+        mood: 'Deep, majestic royal court Raag with slow oscillating Komal ga and Komal dha.',
+        aroha: "Sa Re ga Ma Pa dha ni Sa'",
+        avaroha: "Sa' dha ni Pa Ma Pa ga Ma Re Sa",
+        offsets: [0, 2, 3, 5, 7, 8, 10],
+        swaraNames: ['Sa', 'Re', 'ga', 'Ma', 'Pa', 'dha', 'ni'],
+        vadi: 'Re',
+        samvadi: 'Pa',
+        chords: [
+          { off: 0, q: 'min',  role: 'Sa Minor (i)' },
+          { off: 8, q: 'maj',  role: 'Komal dha (bVI)' },
+          { off: 10, q: 'maj', role: 'Komal ni (bVII)' },
+          { off: 5, q: 'min',  role: 'Ma Minor (iv)' },
+          { off: 3, q: 'maj',  role: 'Komal ga (bIII)' },
+          { off: 0, q: 'm9',   role: 'Sa Royal m9' }
+        ],
+        presetProg: {
+          title: 'Raag Darbari Midnight Chords',
+          seq: [{ off: 0, q: 'min' }, { off: 8, q: 'maj' }, { off: 10, q: 'maj' }, { off: 0, q: 'min' }]
+        }
+      },
+      malkauns: {
+        name: 'Raag Malkauns',
+        thaat: 'Bhairavi Thaat (Audav)',
+        time: 'Deep Midnight',
+        mood: 'Hypnotic, meditative 5-swara Raag omitting Re and Pa, built around Ma.',
+        aroha: "Sa ga Ma dha ni Sa'",
+        avaroha: "Sa' ni dha Ma ga Sa",
+        offsets: [0, 3, 5, 8, 10],
+        swaraNames: ['Sa', 'ga', 'Ma', 'dha', 'ni'],
+        vadi: 'Ma',
+        samvadi: 'Sa',
+        chords: [
+          { off: 0, q: 'min',  role: 'Sa Minor (i)' },
+          { off: 5, q: 'min',  role: 'Ma Minor (iv)' },
+          { off: 8, q: 'maj',  role: 'Komal dha (bVI)' },
+          { off: 3, q: 'maj',  role: 'Komal ga (bIII)' },
+          { off: 10, q: 'min', role: 'Komal ni Minor' },
+          { off: 0, q: 'm7',   role: 'Sa Deep m7' }
+        ],
+        presetProg: {
+          title: 'Raag Malkauns Ambient Pad',
+          seq: [{ off: 0, q: 'min' }, { off: 5, q: 'min' }, { off: 8, q: 'maj' }, { off: 3, q: 'maj' }]
+        }
+      },
+      todi: {
+        name: 'Raag Miyan ki Todi',
+        thaat: 'Todi Thaat',
+        time: 'Late Morning',
+        mood: 'Intense, poignant morning Raag with Komal re, Komal ga, Tivra Ma#, and Komal dha.',
+        aroha: "Sa re ga Ma# Pa dha Ni Sa'",
+        avaroha: "Sa' Ni dha Pa Ma# ga re Sa",
+        offsets: [0, 1, 3, 6, 7, 8, 11],
+        swaraNames: ['Sa', 're', 'ga', 'Ma#', 'Pa', 'dha', 'Ni'],
+        vadi: 'dha',
+        samvadi: 'ga',
+        chords: [
+          { off: 0, q: 'min',  role: 'Sa Minor (i)' },
+          { off: 8, q: 'maj',  role: 'Komal dha (bVI)' },
+          { off: 1, q: 'maj',  role: 'Komal re (bII)' },
+          { off: 3, q: 'aug',  role: 'Komal ga Aug' },
+          { off: 6, q: 'dim',  role: 'Tivra Ma# Dim' },
+          { off: 0, q: 'm7',   role: 'Sa Todi m7' }
+        ],
+        presetProg: {
+          title: 'Raag Todi Expressive Harmony',
+          seq: [{ off: 0, q: 'min' }, { off: 8, q: 'maj' }, { off: 1, q: 'maj' }, { off: 0, q: 'min' }]
+        }
+      },
+      bageshree: {
+        name: 'Raag Bageshree',
+        thaat: 'Kafi Thaat',
+        time: 'Midnight (Dwitiya Prahar)',
+        mood: 'Longing, soulful midnight Raag highlighting Komal ga, Ma, Shuddha Dha, and Komal ni.',
+        aroha: "Sa ga Ma Dha ni Sa'",
+        avaroha: "Sa' ni Dha Ma Pa Dha ga Ma Re Sa",
+        offsets: [0, 2, 3, 5, 7, 9, 10],
+        swaraNames: ['Sa', 'Re', 'ga', 'Ma', 'Pa', 'Dha', 'ni'],
+        vadi: 'Ma',
+        samvadi: 'Sa',
+        chords: [
+          { off: 0, q: 'min',  role: 'Sa Minor (i)' },
+          { off: 5, q: 'maj',  role: 'Ma Samvadi (IV)' },
+          { off: 10, q: 'maj', role: 'Komal ni (bVII)' },
+          { off: 3, q: 'maj',  role: 'Komal ga (bIII)' },
+          { off: 9, q: 'dim',  role: 'Dha Dim Color' },
+          { off: 0, q: 'm9',   role: 'Sa Bageshree m9' }
+        ],
+        presetProg: {
+          title: 'Raag Bageshree Midnight Piano',
+          seq: [{ off: 0, q: 'min' }, { off: 5, q: 'maj' }, { off: 3, q: 'maj' }, { off: 10, q: 'maj' }]
+        }
+      },
+      rageshree: {
+        name: 'Raag Rageshree',
+        thaat: 'Khamaj Thaat',
+        time: 'Night (Dwitiya Prahar)',
+        mood: 'Graceful, sweet night Raag pairing Shuddha Ga with Komal ni and omitting Pa.',
+        aroha: "Sa Ga Ma Dha ni Sa'",
+        avaroha: "Sa' ni Dha Ma Ga Re Sa",
+        offsets: [0, 2, 4, 5, 9, 10],
+        swaraNames: ['Sa', 'Re', 'Ga', 'Ma', 'Dha', 'ni'],
+        vadi: 'Ga',
+        samvadi: 'ni',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Tonic (I)' },
+          { off: 5, q: 'maj',  role: 'Ma Fourth (IV)' },
+          { off: 9, q: 'min',  role: 'Dha Minor (vi)' },
+          { off: 10, q: 'maj', role: 'Komal ni (bVII)' },
+          { off: 2, q: 'min',  role: 'Re Minor (ii)' },
+          { off: 0, q: '7',    role: 'Sa Dominant 7th' }
+        ],
+        presetProg: {
+          title: 'Raag Rageshree Romantic Chords',
+          seq: [{ off: 0, q: 'maj' }, { off: 9, q: 'min' }, { off: 5, q: 'maj' }, { off: 10, q: 'maj' }]
+        }
+      },
+      jaijaivanti: {
+        name: 'Raag Jaijaivanti',
+        thaat: 'Khamaj Thaat',
+        time: 'Night (Tritiya Prahar)',
+        mood: 'Rich, majestic Raag blending both Shuddha Ga and Komal ga with Re–ga–Re phrases.',
+        aroha: "Sa Re Ga Ma Pa Ni Sa'",
+        avaroha: "Sa' ni Dha Pa Ma Ga Re ga Re Sa",
+        offsets: [0, 2, 3, 4, 5, 7, 9, 10, 11],
+        swaraNames: ['Sa', 'Re', 'ga', 'Ga', 'Ma', 'Pa', 'Dha', 'ni', 'Ni'],
+        vadi: 'Re',
+        samvadi: 'Pa',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Major (I)' },
+          { off: 0, q: 'min',  role: 'Sa Minor Shade' },
+          { off: 7, q: 'maj',  role: 'Pa Fifth (V)' },
+          { off: 5, q: 'maj',  role: 'Ma Fourth (IV)' },
+          { off: 10, q: 'maj', role: 'Komal ni (bVII)' },
+          { off: 2, q: 'min',  role: 'Re Vadi Minor' }
+        ],
+        presetProg: {
+          title: 'Raag Jaijaivanti Dual-Ga Chords',
+          seq: [{ off: 0, q: 'maj' }, { off: 5, q: 'maj' }, { off: 10, q: 'maj' }, { off: 7, q: 'maj' }]
+        }
+      },
+      desh: {
+        name: 'Raag Desh',
+        thaat: 'Khamaj Thaat',
+        time: 'Night / Monsoon',
+        mood: 'Patriotic, joyful monsoon Raag (Vande Mataram) using Ni in Aroha and ni in Avaroha.',
+        aroha: "Sa Re Ma Pa Ni Sa'",
+        avaroha: "Sa' ni Dha Pa Ma Ga Re Sa",
+        offsets: [0, 2, 4, 5, 7, 9, 10, 11],
+        swaraNames: ['Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Dha', 'ni', 'Ni'],
+        vadi: 'Re',
+        samvadi: 'Pa',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Tonic (I)' },
+          { off: 7, q: 'maj',  role: 'Pa Fifth (V)' },
+          { off: 5, q: 'maj',  role: 'Ma Fourth (IV)' },
+          { off: 10, q: 'maj', role: 'Komal ni (bVII)' },
+          { off: 9, q: 'min',  role: 'Dha Minor (vi)' },
+          { off: 2, q: 'min',  role: 'Re Vadi Minor' }
+        ],
+        presetProg: {
+          title: 'Raag Desh Monsoon Harmony',
+          seq: [{ off: 0, q: 'maj' }, { off: 7, q: 'maj' }, { off: 10, q: 'maj' }, { off: 5, q: 'maj' }]
+        }
+      },
+      vrindavani_sarang: {
+        name: 'Raag Vrindavani Sarang',
+        thaat: 'Kafi Thaat (Audav)',
+        time: 'Midday / Afternoon',
+        mood: 'Bright, uplifting afternoon Raag omitting Ga and Dha, using Ni ascending and ni descending.',
+        aroha: "Sa Re Ma Pa Ni Sa'",
+        avaroha: "Sa' ni Pa Ma Re Sa",
+        offsets: [0, 2, 5, 7, 10, 11],
+        swaraNames: ['Sa', 'Re', 'Ma', 'Pa', 'ni', 'Ni'],
+        vadi: 'Re',
+        samvadi: 'Pa',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Open Fifth/Maj' },
+          { off: 5, q: 'maj',  role: 'Ma Fourth (IV)' },
+          { off: 7, q: 'maj',  role: 'Pa Fifth (V)' },
+          { off: 10, q: 'maj', role: 'Komal ni (bVII)' },
+          { off: 2, q: 'min',  role: 'Re Minor (ii)' },
+          { off: 0, q: '7',    role: 'Sa Sarang 7th' }
+        ],
+        presetProg: {
+          title: 'Vrindavani Sarang Afternoon Chords',
+          seq: [{ off: 0, q: 'maj' }, { off: 5, q: 'maj' }, { off: 10, q: 'maj' }, { off: 7, q: 'maj' }]
+        }
+      },
+      puriya_dhanashree: {
+        name: 'Raag Puriya Dhanashree',
+        thaat: 'Poorvi Thaat',
+        time: 'Sandhiprakash (Dusk / Sunset)',
+        mood: 'Deep, contemplative twilight Raag with Komal re, Shuddha Ga, Tivra Ma#, and Komal dha.',
+        aroha: "Ni re Ga Ma# Pa dha Ni Sa'",
+        avaroha: "Sa' Ni dha Pa Ma# Ga re Sa",
+        offsets: [0, 1, 4, 6, 7, 8, 11],
+        swaraNames: ['Sa', 're', 'Ga', 'Ma#', 'Pa', 'dha', 'Ni'],
+        vadi: 'Pa',
+        samvadi: 're',
+        chords: [
+          { off: 0, q: 'maj',  role: 'Sa Tonic (I)' },
+          { off: 1, q: 'maj',  role: 'Komal re (bII)' },
+          { off: 8, q: 'maj',  role: 'Komal dha (bVI)' },
+          { off: 4, q: 'min',  role: 'Ga Minor (iii)' },
+          { off: 6, q: 'dim',  role: 'Tivra Ma# Dim' },
+          { off: 0, q: 'maj7', role: 'Sa Twilight Maj7' }
+        ],
+        presetProg: {
+          title: 'Puriya Dhanashree Sunset Chords',
+          seq: [{ off: 0, q: 'maj' }, { off: 8, q: 'maj' }, { off: 1, q: 'maj' }, { off: 0, q: 'maj7' }]
+        }
+      }
+    };
+
+    function getRaagChordKey(offset, qual) {
+      const semi = (state.raagSaSemi + offset) % 12;
+      const rootName = CHROMATIC_NOTES[semi];
+      return `${rootName}_${qual}`;
+    }
+
+    function setRaagTonicSa(semiVal) {
+      state.raagSaSemi = parseInt(semiVal, 10) || 0;
+      renderRaagStudio();
+    }
+
+    function selectRaag(raagKey) {
+      if (!state.isPro && !FREE_RAAG_KEYS.includes(raagKey)) {
+        openCreatorModal('pro', `${RAAG_DB[raagKey].name} is part of PianoMotion PRO`);
+        return;
+      }
+      state.activeRaagKey = raagKey;
+      renderRaagStudio();
+    }
+
+    function playRaagArohaAvaroha() {
+      const raag = RAAG_DB[state.activeRaagKey] || RAAG_DB.yaman;
+      ensureAudio();
+      const baseMidi = 60 + state.raagSaSemi;
+      const ascent = [...raag.offsets.map(o => baseMidi + o), baseMidi + 12];
+      const descent = [...ascent].reverse().slice(1);
+      const fullSeq = [...ascent, ...descent];
+
+      fullSeq.forEach((m, idx) => {
+        triggerGrandPianoVoice(m, idx * 0.24, 0.55, 0.82);
+      });
+      showToast(`Playing ${raag.name} Aroha–Avaroha (Sa = ${CHROMATIC_NOTES[state.raagSaSemi]})`);
+    }
+
+    function renderRaagStudio() {
+      const grid = document.getElementById('raag-selector-grid');
+      if (!grid) return;
+
+      grid.innerHTML = Object.entries(RAAG_DB).map(([rKey, rObj]) => {
+        const active = rKey === state.activeRaagKey;
+        return `
+          <button onclick="selectRaag('${rKey}')" class="p-3 rounded-2xl border text-left transition-all ${active ? 'bg-white border-[#B45309] shadow-lg shadow-amber-900/10' : 'bg-bgdark/70 border-line hover:border-[#B45309]/50'}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-extrabold text-sm ${active ? 'text-[#92400E]' : 'text-ivory'}">${rObj.name}</span>
+              <span class="text-[10px] font-mono text-stone truncate">${rObj.thaat.split(' ')[0]}</span>
+            </div>
+            <div class="font-mono text-[11px] text-stone mt-1 truncate">${rObj.aroha}</div>
+          </button>
+        `;
+      }).join('');
+
+      const raag = RAAG_DB[state.activeRaagKey] || RAAG_DB.yaman;
+      const baseMidi = 60 + state.raagSaSemi;
+
+      const thaatEl = document.getElementById('raag-thaat-badge');
+      const timeEl  = document.getElementById('raag-time-badge');
+      const titleEl = document.getElementById('raag-title-heading');
+      const moodEl  = document.getElementById('raag-mood-desc');
+      if (thaatEl) thaatEl.textContent = raag.thaat;
+      if (timeEl)  timeEl.textContent  = raag.time;
+      if (titleEl) titleEl.textContent = `${raag.name} (Sa = ${CHROMATIC_NOTES[state.raagSaSemi]})`;
+      if (moodEl)  moodEl.textContent  = raag.mood;
+
+      document.getElementById('raag-aroha-txt').textContent = raag.aroha;
+      document.getElementById('raag-avaroha-txt').textContent = raag.avaroha;
+
+      const swaraStrip = document.getElementById('raag-swaras-strip');
+      swaraStrip.innerHTML = raag.offsets.map((off, idx) => {
+        const m = baseMidi + off;
+        const westName = CHROMATIC_NOTES[(state.raagSaSemi + off) % 12];
+        const sargName = raag.swaraNames[idx];
+        const isVadi = sargName === raag.vadi || sargName === raag.samvadi;
+        return `
+          <button onclick="triggerGrandPianoVoice(${m}, 0, 1.1, 0.85)" class="px-3 py-2 rounded-xl border transition-all flex flex-col items-center min-w-[54px] ${isVadi ? 'bg-[#B45309]/15 border-[#B45309]/50 text-[#92400E]' : 'bg-elevated border-line text-ivory hover:border-[#B45309]/50'}">
+            <span class="font-mono text-xs font-extrabold">${sargName}</span>
+            <span class="font-mono text-[10px] text-stone">${westName}</span>
+          </button>
+        `;
+      }).join('');
+
+      const chordsGrid = document.getElementById('raag-chords-grid');
+      chordsGrid.innerHTML = raag.chords.map(c => {
+        const cKey = getRaagChordKey(c.off, c.q);
+        const ch = getChordObj(cKey, 0);
+        return `
+          <div onclick="auditionRaagChord('${cKey}')" class="cursor-pointer p-3 rounded-xl bg-elevated hover:bg-white border border-line hover:border-[#B45309] transition-all flex items-center justify-between gap-2">
+            <div>
+              <div class="font-mono text-sm font-extrabold text-[#92400E]">${ch.name}</div>
+              <div class="text-[10px] text-stone">${c.role}</div>
+            </div>
+            <button onclick="event.stopPropagation(); addRaagChordToChart('${cKey}')" class="px-2.5 py-1.5 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white font-mono text-[11px] font-extrabold shadow" title="Add to Chord Chart">
+              + Add
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const activeListBox = document.getElementById('raag-active-chart-list');
+      if (activeListBox) {
+        if (!state.progression.length) {
+          activeListBox.innerHTML = `<span class="text-[11px] text-stone italic">Chart is empty — click "+ Add" on any chord above to build your progression.</span>`;
+        } else {
+          activeListBox.innerHTML = state.progression.map((item, idx) => {
+            const ch = getChordObj(item.chordKey, item.inv || 0);
+            const isAct = idx === state.activeStepIndex;
+            return `
+              <div onclick="auditionProgressionStep(${idx})" class="cursor-pointer inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border font-mono text-xs font-bold transition-all ${isAct ? 'bg-[#1E293B] text-white border-amber-300/60' : 'bg-elevated hover:bg-white text-ivory border-line'}">
+                <span class="opacity-70 text-[10px]">#${idx + 1}</span>
+                <span>${ch.name}</span>
+                <button onclick="event.stopPropagation(); removeProgressionStep(${idx})" class="ml-1 px-1.5 py-0.2 rounded hover:bg-black/15 font-extrabold text-xs" title="Remove chord">✕</button>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    function auditionRaagChord(chordKey) {
+      const ch = getChordObj(chordKey, 0);
+      previewOverrideChord = ch;
+      playPianoChord(ch, 'full', 0);
+    }
+
+    function addRaagChordToChart(chordKey) {
+      const ch = getChordObj(chordKey, 0);
+      state.progression.push({ chordKey: ch.key, bars: 1, inv: 0 });
+      selectedCircleStepIdx = state.progression.length - 1;
+      previewOverrideChord = null;
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      playPianoChord(ch, 'full', 0);
+      showToast(`Added ${ch.name} to Progression Chart!`, 'success');
+    }
+
+    function loadRaagPresetProgression() {
+      const raag = RAAG_DB[state.activeRaagKey] || RAAG_DB.yaman;
+      const preset = raag.presetProg;
+      const saName = CHROMATIC_NOTES[state.raagSaSemi];
+      state.progression = preset.seq.map(s => ({
+        chordKey: getRaagChordKey(s.off, s.q),
+        bars: 1,
+        inv: 0
+      }));
+      state.title = `${preset.title} (${raag.name})`;
+      state.subtitle = `${raag.thaat} • Sa = ${saName}`;
+      state.tip = `Vadi: ${raag.vadi} • Samvadi: ${raag.samvadi} • ${raag.mood}`;
+      state.activeStepIndex = 0;
+      selectedCircleStepIdx = 0;
+      previewOverrideChord = null;
+
+      document.getElementById('input-lesson-title').value = state.title;
+      document.getElementById('input-key-badge').value = state.subtitle;
+      document.getElementById('input-teaching-tip').value = state.tip;
+
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      const firstChord = getChordObj(state.progression[0].chordKey, state.progression[0].inv || 0);
+      playPianoChord(firstChord, 'full', 0);
+      showToast(`Loaded "${preset.title}" into Circular Wheel!`, 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 6. BOTTOM WORKSPACE TABS, LINEAR CHART & CIRCULAR MAKER
+    // ---------------------------------------------------------
+    function setBottomWorkspaceTab(tab) {
+      const pProg = document.getElementById('panel-progression');
+      const pCof  = document.getElementById('panel-cof');
+      const pRaag = document.getElementById('panel-raag');
+      const bProg = document.getElementById('ws-tab-prog');
+      const bCof  = document.getElementById('ws-tab-cof');
+      const bRaag = document.getElementById('ws-tab-raag');
+
+      [pProg, pCof, pRaag].forEach(p => p && p.classList.add('hidden'));
+      const inactiveCls = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold text-stone hover:text-ivory transition-all';
+      const activeCls   = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-[#1E293B] text-white transition-all shadow';
+
+      if (bProg) bProg.className = inactiveCls;
+      if (bCof)  bCof.className  = `${inactiveCls} flex items-center gap-2`;
+      if (bRaag) bRaag.className = `${inactiveCls} flex items-center gap-1.5`;
+
+      if (tab === 'prog') {
+        pProg.classList.remove('hidden');
+        bProg.className = activeCls;
+      } else if (tab === 'raag') {
+        pRaag.classList.remove('hidden');
+        bRaag.className = `${activeCls} flex items-center gap-1.5`;
+        renderRaagStudio();
+      } else {
+        pCof.classList.remove('hidden');
+        bCof.className = `${activeCls} flex items-center gap-2`;
+        renderCircleOfFifthsSVG();
+        syncCofInspectorUI();
+      }
+    }
+
+    function quickAddAnyChord() {
+      const root = document.getElementById('quick-root-select').value;
+      const qual = document.getElementById('quick-qual-select').value;
+      const key = `${root}_${qual}`;
+      const ch = getChordObj(key, 0);
+      state.progression.push({ chordKey: ch.key, bars: 1, inv: 0 });
+      selectedCircleStepIdx = state.progression.length - 1;
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      playPianoChord(ch, 'full', 0);
+      showToast(`Added ${ch.name} (${ch.full})`, 'success');
+    }
+
+    function renderProgressionStrip() {
+      const box = document.getElementById('progression-strip');
+      if (!box) return;
+      const totalBars = state.progression.reduce((sum, item) => sum + item.bars, 0);
+      const countBadge = document.getElementById('prog-bar-count');
+      if (countBadge) countBadge.textContent = `${totalBars} ${totalBars === 1 ? 'Bar' : 'Bars'}`;
+
+      if (!state.progression.length) {
+        box.innerHTML = `<div class="col-span-full p-6 rounded-2xl bg-bgdark border border-line text-center text-xs text-stone">Your progression chart is empty. Add chords above!</div>`;
+        return;
+      }
+
+      box.innerHTML = state.progression.map((item, idx) => {
+        const ch = getChordObj(item.chordKey, item.inv || 0);
+        const isAct = idx === state.activeStepIndex;
+        return `
+          <div onclick="auditionProgressionStep(${idx})" class="cursor-pointer rounded-2xl p-3.5 border transition-all flex flex-col justify-between space-y-2.5 ${isAct ? 'bg-white border-[#B45309] shadow-lg shadow-amber-900/15' : 'bg-elevated border-line hover:border-[#B45309]/50'}">
+            <div class="flex items-start justify-between gap-1">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-bgdark text-stone">#${idx + 1}</span>
+                  <button onclick="event.stopPropagation(); cycleStepInversion(${idx})" class="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#B45309]/15 text-[#92400E] hover:bg-[#B45309]/25" title="Cycle Chord Inversion">${ch.invLabel}</button>
+                </div>
+                <div class="text-xl font-extrabold text-ivory mt-1">${ch.name}</div>
+                <div class="text-[11px] text-stone truncate">${ch.full}</div>
+              </div>
+              <button onclick="event.stopPropagation(); removeProgressionStep(${idx})" class="p-1 rounded-lg hover:bg-[#881337]/15 text-stone hover:text-[#881337] text-xs font-bold" title="Remove">✕</button>
+            </div>
+
+            <div class="flex items-center justify-between pt-2 border-t border-line/70">
+              <div class="flex items-center gap-1">
+                <button onclick="event.stopPropagation(); moveProgressionStep(${idx}, -1)" class="px-2 py-1 rounded bg-bgdark hover:bg-slate-300 text-xs text-stone hover:text-ivory" ${idx === 0 ? 'disabled' : ''}>◀</button>
+                <button onclick="event.stopPropagation(); moveProgressionStep(${idx}, 1)" class="px-2 py-1 rounded bg-bgdark hover:bg-slate-300 text-xs text-stone hover:text-ivory" ${idx === state.progression.length - 1 ? 'disabled' : ''}>▶</button>
+              </div>
+              <button onclick="event.stopPropagation(); toggleStepBars(${idx})" class="px-2.5 py-1 rounded-lg bg-bgdark border border-line font-mono text-[11px] font-bold ${item.bars === 2 ? 'text-[#92400E]' : 'text-ivory'}">
+                ${item.bars} ${item.bars === 1 ? 'Bar' : 'Bars'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function cycleStepInversion(idx) {
+      const item = state.progression[idx];
+      if (!item) return;
+      item.inv = ((item.inv || 0) + 1) % 4;
+      selectedCircleStepIdx = idx;
+      if (!state.isPlaying) state.activeStepIndex = idx;
+      const ch = getChordObj(item.chordKey, item.inv);
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      playPianoChord(ch, 'full', 0);
+    }
+
+    function setActiveStepInversion(invVal) {
+      const idx = selectedCircleStepIdx < state.progression.length ? selectedCircleStepIdx : state.activeStepIndex;
+      const item = state.progression[idx];
+      if (!item) return;
+      item.inv = parseInt(invVal, 10) || 0;
+      if (!state.isPlaying) state.activeStepIndex = idx;
+      const ch = getChordObj(item.chordKey, item.inv);
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      playPianoChord(ch, 'full', 0);
+      showToast(`Step #${idx + 1}: ${ch.name} (${ch.invLabel})`, 'info');
+    }
+
+    function syncStageInversionButtons(invVal) {
+      document.querySelectorAll('.stage-inv-btn').forEach(btn => {
+        const isMatch = parseInt(btn.dataset.stageInv, 10) === invVal;
+        btn.className = isMatch
+          ? 'stage-inv-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-[#B45309] text-white shadow transition-all'
+          : 'stage-inv-btn px-2.5 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-bgdark border border-line text-stone hover:text-ivory transition-all';
+      });
+    }
+
+    function auditionProgressionStep(idx) {
+      state.activeStepIndex = idx;
+      selectedCircleStepIdx = idx;
+      previewOverrideChord = null;
+      const item = state.progression[idx];
+      if (!item) return;
+      const ch = getChordObj(item.chordKey, item.inv || 0);
+      playPianoChord(ch, 'full', 0);
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+    }
+
+    function removeProgressionStep(idx) {
+      state.progression.splice(idx, 1);
+      if (state.activeStepIndex >= state.progression.length) {
+        state.activeStepIndex = Math.max(0, state.progression.length - 1);
+      }
+      if (selectedCircleStepIdx >= state.progression.length) {
+        selectedCircleStepIdx = Math.max(0, state.progression.length - 1);
+      }
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+    }
+
+    function moveProgressionStep(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.progression.length) return;
+      const tmp = state.progression[idx];
+      state.progression[idx] = state.progression[target];
+      state.progression[target] = tmp;
+      if (state.activeStepIndex === idx) state.activeStepIndex = target;
+      if (selectedCircleStepIdx === idx) selectedCircleStepIdx = target;
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+    }
+
+    function toggleStepBars(idx) {
+      const item = state.progression[idx];
+      if (!item) return;
+      item.bars = item.bars === 1 ? 2 : 1;
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+    }
+
+    function clearProgression() {
+      if (state.isPlaying) togglePlayProgression();
+      state.progression = [];
+      state.activeStepIndex = 0;
+      selectedCircleStepIdx = 0;
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      showToast('Progression cleared');
+    }
+
+    function loadPresetProgression(presetKey) {
+      if (!state.isPro && !FREE_PRESET_KEYS.includes(presetKey)) {
+        openCreatorModal('pro', 'Premium Chord Progressions unlock with PRO');
+        return;
+      }
+      const p = PRESET_PROGRESSIONS[presetKey];
+      if (!p) return;
+      state.title = p.title;
+      state.subtitle = p.sub;
+      state.tip = p.tip;
+      state.bpm = p.bpm;
+      state.strumKey = p.strum;
+      state.progression = p.seq.map(k => ({ chordKey: k, bars: 1, inv: 0 }));
+      state.activeStepIndex = 0;
+      state.activeSubBeat = 0;
+      selectedCircleStepIdx = 0;
+      previewOverrideChord = null;
+
+      document.getElementById('input-lesson-title').value = p.title;
+      document.getElementById('input-key-badge').value = p.sub;
+      document.getElementById('input-teaching-tip').value = p.tip;
+      document.getElementById('select-strum-pattern').value = p.strum;
+      document.getElementById('bpm-display').textContent = `${p.bpm} BPM`;
+
+      renderStrumStrip();
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      const firstChord = getChordObj(state.progression[0].chordKey, state.progression[0].inv || 0);
+      playPianoChord(firstChord, 'full', 0);
+      showToast(`Loaded "${p.title}"`, 'success');
+    }
+
+    function renderChordLibraryGrid() {
+      const grid = document.getElementById('chord-library-grid');
+      if (!grid) return;
+      const popularKeys = [
+        'C_maj', 'G_maj', 'D_maj', 'A_maj', 'E_maj', 'F_maj',
+        'A_min', 'E_min', 'D_min', 'B_min',
+        'C_maj7', 'F_maj7', 'G_7', 'C_7', 'D_7', 'A_7', 'E_7', 'B_7',
+        'A_m7', 'E_m7', 'D_m7', 'G_9', 'C_maj9', 'F_maj9', 'C_dim', 'C_aug', 'B_m7b5'
+      ];
+      grid.innerHTML = popularKeys.map(k => {
+        const ch = getChordObj(k, 0);
+        return `
+          <button onclick="addLibraryChordToProgression('${ch.key}')" class="chord-pill px-3 py-2 rounded-xl bg-elevated border border-line text-left flex items-center gap-2">
+            <span class="font-mono text-xs font-extrabold text-[#92400E]">${ch.name}</span>
+            <span class="text-[10px] text-stone">${ch.notes.join('-')}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function addLibraryChordToProgression(key) {
+      const ch = getChordObj(key, 0);
+      state.progression.push({ chordKey: ch.key, bars: 1, inv: 0 });
+      selectedCircleStepIdx = state.progression.length - 1;
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      playPianoChord(ch, 'full', 0);
+      showToast(`Added ${ch.name} to chart`, 'success');
+    }
+
+    // --- CIRCULAR PROGRESSION WHEEL LOGIC ---
+    function parseRootAndQualFromKey(chordKey) {
+      const ch = getChordObj(chordKey, 0);
+      const parts = (ch.key || 'C_maj').split('_');
+      if (parts.length === 2 && CHORD_QUALITIES[parts[1]]) {
+        return { root: parts[0], qual: parts[1] };
+      }
+      return { root: 'C', qual: 'maj' };
+    }
+
+    function renderCircleOfFifthsSVG() {
+      const svg = document.getElementById('cof-svg-wheel');
+      if (!svg) return;
+      svg.innerHTML = '';
+
+      const cx = 210, cy = 210;
+      const orbitR = 148;
+      const steps = state.progression;
+      const count = steps.length;
+
+      const outerTrack = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      outerTrack.setAttribute('cx', cx);
+      outerTrack.setAttribute('cy', cy);
+      outerTrack.setAttribute('r', orbitR);
+      outerTrack.setAttribute('fill', 'none');
+      outerTrack.setAttribute('stroke', 'rgba(180, 83, 9, 0.22)');
+      outerTrack.setAttribute('stroke-width', '14');
+      svg.appendChild(outerTrack);
+
+      const innerGuide = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      innerGuide.setAttribute('cx', cx);
+      innerGuide.setAttribute('cy', cy);
+      innerGuide.setAttribute('r', 82);
+      innerGuide.setAttribute('fill', '#FFFFFF');
+      innerGuide.setAttribute('stroke', 'rgba(180, 83, 9, 0.35)');
+      innerGuide.setAttribute('stroke-width', '2');
+      svg.appendChild(innerGuide);
+
+      if (!count) {
+        const emptyTxt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        emptyTxt.setAttribute('x', cx);
+        emptyTxt.setAttribute('y', cy + 5);
+        emptyTxt.setAttribute('text-anchor', 'middle');
+        emptyTxt.setAttribute('fill', '#475569');
+        emptyTxt.setAttribute('font-size', '13');
+        emptyTxt.setAttribute('font-family', 'JetBrains Mono, monospace');
+        emptyTxt.textContent = 'Click + Add Slot';
+        svg.appendChild(emptyTxt);
+        return;
+      }
+
+      const totalSlots = count;
+      const nodes = steps.map((item, i) => {
+        const angle = (i / totalSlots) * Math.PI * 2 - Math.PI / 2;
+        return {
+          idx: i,
+          item,
+          isEmpty: Boolean(item.isEmpty),
+          chord: getChordObj(item.chordKey, item.inv || 0),
+          angle,
+          x: cx + orbitR * Math.cos(angle),
+          y: cy + orbitR * Math.sin(angle)
+        };
+      });
+
+      if (count >= 2) {
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        poly.setAttribute('points', nodes.map(n => `${n.x},${n.y}`).join(' '));
+        poly.setAttribute('fill', 'rgba(180, 83, 9, 0.06)');
+        poly.setAttribute('stroke', 'rgba(180, 83, 9, 0.42)');
+        poly.setAttribute('stroke-width', '2');
+        poly.setAttribute('stroke-dasharray', '6 5');
+        svg.appendChild(poly);
+      }
+
+      const activeNode = nodes[state.activeStepIndex % count] || nodes[0];
+      const beam = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      beam.setAttribute('x1', cx);
+      beam.setAttribute('y1', cy);
+      beam.setAttribute('x2', activeNode.x);
+      beam.setAttribute('y2', activeNode.y);
+      beam.setAttribute('stroke', state.isPlaying ? '#1E293B' : '#B45309');
+      beam.setAttribute('stroke-width', state.isPlaying ? '4' : '2.5');
+      beam.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(beam);
+
+      const nodeRadius = totalSlots <= 5 ? 36 : totalSlots <= 7 ? 31 : totalSlots <= 9 ? 26 : 22;
+      nodes.forEach(n => {
+        const isPlayingNode = n.idx === state.activeStepIndex && state.isPlaying;
+        const isSelectedNode = n.idx === selectedCircleStepIdx;
+
+        if (n.isEmpty) {
+          if (isSelectedNode) {
+            const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            halo.setAttribute('cx', n.x);
+            halo.setAttribute('cy', n.y);
+            halo.setAttribute('r', nodeRadius + 6);
+            halo.setAttribute('fill', 'none');
+            halo.setAttribute('stroke', '#B45309');
+            halo.setAttribute('stroke-width', '2');
+            halo.setAttribute('stroke-dasharray', '4 3');
+            svg.appendChild(halo);
+          }
+
+          const emptyCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          emptyCircle.setAttribute('cx', n.x);
+          emptyCircle.setAttribute('cy', n.y);
+          emptyCircle.setAttribute('r', nodeRadius);
+          emptyCircle.setAttribute('fill', '#FFFFFF');
+          emptyCircle.setAttribute('stroke', '#B45309');
+          emptyCircle.setAttribute('stroke-width', '2.5');
+          emptyCircle.setAttribute('stroke-dasharray', '5 4');
+          emptyCircle.classList.add('cof-wedge');
+          emptyCircle.onclick = () => selectCircleStep(n.idx, true);
+          svg.appendChild(emptyCircle);
+
+          const plusSign = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          plusSign.setAttribute('x', n.x);
+          plusSign.setAttribute('y', n.y + 7);
+          plusSign.setAttribute('text-anchor', 'middle');
+          plusSign.setAttribute('fill', '#B45309');
+          plusSign.setAttribute('font-size', '24');
+          plusSign.setAttribute('font-weight', '800');
+          plusSign.setAttribute('font-family', 'JetBrains Mono, monospace');
+          plusSign.style.pointerEvents = 'none';
+          plusSign.textContent = '+';
+          svg.appendChild(plusSign);
+          return;
+        }
+
+        if (isPlayingNode || isSelectedNode) {
+          const halo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          halo.setAttribute('cx', n.x);
+          halo.setAttribute('cy', n.y);
+          halo.setAttribute('r', nodeRadius + 7);
+          halo.setAttribute('fill', 'none');
+          halo.setAttribute('stroke', isPlayingNode ? '#1E293B' : '#B45309');
+          halo.setAttribute('stroke-width', '2.5');
+          halo.setAttribute('opacity', '0.9');
+          svg.appendChild(halo);
+        }
+
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', n.x);
+        circle.setAttribute('cy', n.y);
+        circle.setAttribute('r', nodeRadius);
+        circle.setAttribute('fill', isPlayingNode ? '#1E293B' : isSelectedNode ? '#B45309' : '#FFFFFF');
+        circle.setAttribute('stroke', isPlayingNode ? '#0F172A' : isSelectedNode ? '#92400E' : 'rgba(15, 23, 42, 0.25)');
+        circle.setAttribute('stroke-width', '2.5');
+        circle.classList.add('cof-wedge');
+        circle.onclick = () => selectCircleStep(n.idx, false);
+        svg.appendChild(circle);
+
+        const stepBadge = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        stepBadge.setAttribute('x', n.x);
+        stepBadge.setAttribute('y', n.y - nodeRadius * 0.42);
+        stepBadge.setAttribute('text-anchor', 'middle');
+        stepBadge.setAttribute('fill', (isPlayingNode || isSelectedNode) ? '#FDE68A' : '#475569');
+        stepBadge.setAttribute('font-size', '9');
+        stepBadge.setAttribute('font-weight', '800');
+        stepBadge.setAttribute('font-family', 'JetBrains Mono, monospace');
+        stepBadge.style.pointerEvents = 'none';
+        stepBadge.textContent = `#${n.idx + 1}${n.item.bars > 1 ? ' • 2B' : ''}`;
+        svg.appendChild(stepBadge);
+
+        const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        label.setAttribute('x', n.x);
+        label.setAttribute('y', n.y + 6);
+        label.setAttribute('text-anchor', 'middle');
+        label.setAttribute('fill', (isPlayingNode || isSelectedNode) ? '#FFFFFF' : '#0F172A');
+        label.setAttribute('font-size', n.chord.name.length > 5 ? '10' : n.chord.name.length > 4 ? '11.5' : '14');
+        label.setAttribute('font-weight', '800');
+        label.setAttribute('font-family', 'JetBrains Mono, monospace');
+        label.style.pointerEvents = 'none';
+        label.textContent = n.chord.name;
+        svg.appendChild(label);
+
+        if (nodeRadius >= 26) {
+          const notesMini = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          notesMini.setAttribute('x', n.x);
+          notesMini.setAttribute('y', n.y + nodeRadius * 0.56);
+          notesMini.setAttribute('text-anchor', 'middle');
+          notesMini.setAttribute('fill', (isPlayingNode || isSelectedNode) ? '#FDE68A' : '#92400E');
+          notesMini.setAttribute('font-size', '8');
+          notesMini.setAttribute('font-weight', '700');
+          notesMini.setAttribute('font-family', 'JetBrains Mono, monospace');
+          notesMini.style.pointerEvents = 'none';
+          notesMini.textContent = n.chord.notes.slice(0, 3).join('-');
+          svg.appendChild(notesMini);
+        }
+      });
+
+      const hubCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      hubCircle.setAttribute('cx', cx);
+      hubCircle.setAttribute('cy', cy);
+      hubCircle.setAttribute('r', 78);
+      hubCircle.setAttribute('fill', 'transparent');
+      hubCircle.classList.add('cof-wedge');
+      hubCircle.onclick = () => {
+        if (activeNode.isEmpty) openCofInlinePopover(activeNode.idx);
+        else auditionActiveCofChord();
+      };
+      svg.appendChild(hubCircle);
+
+      const hubTitle = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      hubTitle.setAttribute('x', cx);
+      hubTitle.setAttribute('y', cy - 14);
+      hubTitle.setAttribute('text-anchor', 'middle');
+      hubTitle.setAttribute('fill', state.isPlaying ? '#1E293B' : '#92400E');
+      hubTitle.setAttribute('font-size', '10');
+      hubTitle.setAttribute('font-weight', '800');
+      hubTitle.setAttribute('font-family', 'JetBrains Mono, monospace');
+      hubTitle.style.pointerEvents = 'none';
+      hubTitle.textContent = state.isPlaying ? 'NOW PLAYING' : `STEP #${activeNode.idx + 1}`;
+      svg.appendChild(hubTitle);
+
+      const hubChord = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      hubChord.setAttribute('x', cx);
+      hubChord.setAttribute('y', cy + 12);
+      hubChord.setAttribute('text-anchor', 'middle');
+      hubChord.setAttribute('fill', '#0F172A');
+      hubChord.setAttribute('font-size', activeNode.isEmpty ? '15' : activeNode.chord.name.length > 4 ? '17' : '21');
+      hubChord.setAttribute('font-weight', '800');
+      hubChord.setAttribute('font-family', 'JetBrains Mono, monospace');
+      hubChord.style.pointerEvents = 'none';
+      hubChord.textContent = activeNode.isEmpty ? 'Pick Chord' : activeNode.chord.name;
+      svg.appendChild(hubChord);
+
+      const hubNotes = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      hubNotes.setAttribute('x', cx);
+      hubNotes.setAttribute('y', cy + 30);
+      hubNotes.setAttribute('text-anchor', 'middle');
+      hubNotes.setAttribute('fill', '#475569');
+      hubNotes.setAttribute('font-size', '10');
+      hubNotes.setAttribute('font-family', 'JetBrains Mono, monospace');
+      hubNotes.style.pointerEvents = 'none';
+      hubNotes.textContent = activeNode.isEmpty ? 'Tap + Node' : activeNode.chord.notes.join(' · ');
+      svg.appendChild(hubNotes);
+    }
+
+    function openCofInlinePopover(idx) {
+      if (!state.progression[idx]) return;
+      selectedCircleStepIdx = idx;
+      const { root, qual } = parseRootAndQualFromKey(state.progression[idx].chordKey);
+      document.getElementById('cof-pop-title').textContent = `Pick Chord for Step #${idx + 1}`;
+      document.getElementById('cof-pop-root').value = root;
+      document.getElementById('cof-pop-qual').value = qual;
+      const popInv = document.getElementById('cof-pop-inv');
+      if (popInv) popInv.value = String(state.progression[idx].inv || 0);
+      document.getElementById('cof-inline-popover').classList.remove('hidden');
+    }
+
+    function closeCofInlinePopover() {
+      document.getElementById('cof-inline-popover').classList.add('hidden');
+    }
+
+    function applyCofInlineChange() {
+      if (!state.progression[selectedCircleStepIdx]) return;
+      state.progression[selectedCircleStepIdx].isEmpty = false;
+      const root = document.getElementById('cof-pop-root').value;
+      const qual = document.getElementById('cof-pop-qual').value;
+      const inv  = document.getElementById('cof-pop-inv')?.value || '0';
+      document.getElementById('cof-root-dropdown').value = root;
+      document.getElementById('cof-quality-dropdown').value = qual;
+      const invDD = document.getElementById('cof-inversion-dropdown');
+      if (invDD) invDD.value = inv;
+      onCofDropdownChange();
+    }
+
+    function selectCircleStep(idx, openPopover = false) {
+      if (!state.progression[idx]) return;
+      selectedCircleStepIdx = idx;
+      if (!state.isPlaying) {
+        state.activeStepIndex = idx;
+      }
+      previewOverrideChord = null;
+      const isEmptyNode = Boolean(state.progression[idx].isEmpty);
+      renderCircleOfFifthsSVG();
+      renderProgressionStrip();
+      syncCofInspectorUI();
+      if (openPopover || isEmptyNode) {
+        openCofInlinePopover(idx);
+      } else {
+        const ch = getChordObj(state.progression[idx].chordKey, state.progression[idx].inv || 0);
+        playPianoChord(ch, 'full', 0);
+      }
+    }
+
+    function onCofDropdownChange() {
+      if (!state.progression.length) return;
+      const newRoot = document.getElementById('cof-root-dropdown').value;
+      const newQual = document.getElementById('cof-quality-dropdown').value;
+      const newInv  = parseInt(document.getElementById('cof-inversion-dropdown')?.value || '0', 10) || 0;
+      const newKey = `${newRoot}_${newQual}`;
+      state.progression[selectedCircleStepIdx].chordKey = newKey;
+      state.progression[selectedCircleStepIdx].inv = newInv;
+      state.progression[selectedCircleStepIdx].isEmpty = false;
+      if (!state.isPlaying) {
+        state.activeStepIndex = selectedCircleStepIdx;
+      }
+      previewOverrideChord = null;
+      renderCircleOfFifthsSVG();
+      renderProgressionStrip();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      auditionActiveCofChord();
+    }
+
+    function setCofQualityDirect(qKey) {
+      document.getElementById('cof-quality-dropdown').value = qKey;
+      onCofDropdownChange();
+    }
+
+    function toggleSelectedCircleStepBars() {
+      if (!state.progression[selectedCircleStepIdx]) return;
+      toggleStepBars(selectedCircleStepIdx);
+    }
+
+    function auditionActiveCofChord() {
+      if (!state.progression[selectedCircleStepIdx]) return;
+      const stepItem = state.progression[selectedCircleStepIdx];
+      const ch = getChordObj(stepItem.chordKey, stepItem.inv || 0);
+      previewOverrideChord = null;
+      playPianoChord(ch, 'full', 0);
+    }
+
+    function addCircleProgressionSlot(openDropdown = false) {
+      if (state.progression.length >= 12) {
+        showToast('Maximum 12 steps in circular wheel', 'warn');
+        return;
+      }
+      state.progression.push({ chordKey: 'C_maj', bars: 1, inv: 0, isEmpty: true });
+      selectedCircleStepIdx = state.progression.length - 1;
+      if (!state.isPlaying) state.activeStepIndex = selectedCircleStepIdx;
+      renderCircleOfFifthsSVG();
+      renderProgressionStrip();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      if (openDropdown) {
+        openCofInlinePopover(selectedCircleStepIdx);
+      } else {
+        showToast(`Added "+" slot #${selectedCircleStepIdx + 1} — tap it on the wheel to pick a chord!`, 'success');
+      }
+    }
+
+    function removeCircleProgressionSlot() {
+      if (state.progression.length <= 1) {
+        showToast('Keep at least 1 step in the circle', 'warn');
+        return;
+      }
+      closeCofInlinePopover();
+      removeProgressionStep(selectedCircleStepIdx);
+      showToast('Removed step from circle');
+    }
+
+    function syncCofInspectorUI() {
+      const steps = state.progression;
+      if (!steps.length) return;
+      if (selectedCircleStepIdx >= steps.length) selectedCircleStepIdx = 0;
+
+      const stepItem = steps[selectedCircleStepIdx];
+      const invVal = stepItem.inv || 0;
+      const ch = getChordObj(stepItem.chordKey, invVal);
+      const { root, qual } = parseRootAndQualFromKey(stepItem.chordKey);
+
+      const rootDD = document.getElementById('cof-root-dropdown');
+      const qualDD = document.getElementById('cof-quality-dropdown');
+      const invDD  = document.getElementById('cof-inversion-dropdown');
+      if (rootDD) rootDD.value = root;
+      if (qualDD) qualDD.value = qual;
+      if (invDD)  invDD.value  = String(invVal);
+
+      const titleEl = document.getElementById('cof-active-title');
+      const badgeEl = document.getElementById('cof-slot-badge');
+      const notesEl = document.getElementById('cof-notes-readout');
+      const barsBtn = document.getElementById('btn-cof-bars');
+      syncStageInversionButtons(invVal);
+      if (titleEl) {
+        titleEl.textContent = stepItem.isEmpty
+          ? `Step #${selectedCircleStepIdx + 1}: Empty Slot (Tap + on Wheel)`
+          : `Step #${selectedCircleStepIdx + 1}: ${ch.full} (${ch.name}) • ${ch.invLabel}`;
+      }
+      if (badgeEl) badgeEl.textContent = `Step ${selectedCircleStepIdx + 1} of ${steps.length} • ${stepItem.bars} ${stepItem.bars === 1 ? 'Bar' : 'Bars'}`;
+      if (notesEl) notesEl.textContent = stepItem.isEmpty ? 'Notes: —' : `Voicing: ${ch.midis.slice(1).map(m => midiToNoteName(m, true)).join(' – ')}`;
+      if (barsBtn) barsBtn.textContent = `Duration: ${stepItem.bars} ${stepItem.bars === 1 ? 'Bar' : 'Bars'}`;
+
+      const pillsBox = document.getElementById('cof-qualities-pills');
+      if (pillsBox) {
+        pillsBox.innerHTML = Object.entries(CHORD_QUALITIES).map(([qKey]) => {
+          const itemCh = getChordObj(`${root}_${qKey}`, invVal);
+          const active = !stepItem.isEmpty && qKey === qual;
+          return `
+            <button onclick="setCofQualityDirect('${qKey}')" class="px-2.5 py-2 rounded-xl border font-mono text-xs font-bold transition-all text-left flex items-center justify-between ${active ? 'bg-[#1E293B] text-white border-[#1E293B]' : 'bg-elevated hover:bg-white text-ivory border-line'}">
+              <span>${itemCh.name}</span>
+              <span class="text-[9px] opacity-75">${qKey}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 7. TRANSPORT, PEDAL, HIGH PAD & PLAYBACK CLOCK
+    // ---------------------------------------------------------
+    function setAspectRatio(r) {
+      state.ratio = r;
+      const wrap = document.getElementById('canvas-wrapper');
+      const b16 = document.getElementById('ratio-btn-169');
+      const b9  = document.getElementById('ratio-btn-916');
+
+      if (r === '16:9') {
+        wrap.className = 'w-full aspect-video max-h-[450px] relative rounded-xl overflow-hidden border border-slate-400/50 shadow-2xl transition-all duration-200';
+        b16.className = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-[#1E293B] text-white transition-all';
+        b9.className  = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory transition-all';
+      } else {
+        wrap.className = 'w-[245px] sm:w-[275px] aspect-[9/16] relative rounded-xl overflow-hidden border border-slate-400/50 shadow-2xl transition-all duration-200';
+        b9.className  = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-[#1E293B] text-white transition-all';
+        b16.className = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory transition-all';
+      }
+      syncStageCanvasSize();
+    }
+
+    function setDotLabelMode(mode) {
+      state.labelMode = mode;
+      document.getElementById('dotmode-note').className = mode === 'note'
+        ? 'px-2 py-1 rounded-md text-[11px] font-mono font-bold bg-[#92400E] text-white'
+        : 'px-2 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory';
+      document.getElementById('dotmode-sargam').className = mode === 'sargam'
+        ? 'px-2 py-1 rounded-md text-[11px] font-mono font-bold bg-[#92400E] text-white'
+        : 'px-2 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory';
+    }
+
+    function setChordOctaveShift(shiftVal) {
+      state.chordOctaveShift = parseInt(shiftVal, 10) || 0;
+      const isOct5 = state.chordOctaveShift === 1;
+      const activeCls   = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold bg-[#1E293B] text-white transition-all';
+      const inactiveCls = 'px-2.5 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory transition-all';
+      const b4 = document.getElementById('oct-btn-4');
+      const b5 = document.getElementById('oct-btn-5');
+      const m4 = document.getElementById('menu-oct-4');
+      const m5 = document.getElementById('menu-oct-5');
+      const s4 = document.getElementById('stage-oct-4');
+      const s5 = document.getElementById('stage-oct-5');
+      if (b4) b4.className = !isOct5 ? activeCls : inactiveCls;
+      if (b5) b5.className = isOct5 ? activeCls : inactiveCls;
+      if (m4) m4.className = !isOct5 ? 'px-2 py-1 rounded-md text-[11px] font-mono font-bold bg-[#1E293B] text-white' : 'px-2 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory';
+      if (m5) m5.className = isOct5 ? 'px-2 py-1 rounded-md text-[11px] font-mono font-bold bg-[#1E293B] text-white' : 'px-2 py-1 rounded-md text-[11px] font-mono font-bold text-stone hover:text-ivory';
+      if (s4) s4.className = !isOct5 ? 'px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-[#1E293B] text-white shadow transition-all' : 'px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold text-stone hover:text-ivory transition-all';
+      if (s5) s5.className = isOct5 ? 'px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold bg-[#1E293B] text-white shadow transition-all' : 'px-3 py-1.5 rounded-lg text-xs font-mono font-extrabold text-stone hover:text-ivory transition-all';
+
+      syncCofInspectorUI();
+      renderProgressionStrip();
+      const curItem = state.progression[state.activeStepIndex];
+      if (curItem) {
+        playPianoChord(getChordObj(curItem.chordKey, curItem.inv || 0), 'full', 0);
+      }
+      showToast(`Chord Register switched to Octave ${isOct5 ? '5 (C5–C6)' : '4 (C4–B4)'}`, 'info');
+    }
+
+    function setTempoBPM(val) {
+      state.bpm = parseInt(val, 10);
+      const bpmEl = document.getElementById('bpm-display');
+      if (bpmEl) bpmEl.textContent = `${state.bpm} BPM`;
+      if (state.isPlaying) {
+        clearInterval(stepTimer);
+        startPlaybackClock();
+      }
+    }
+
+    function changeStrumPattern(key) {
+      const pat = PIANO_PATTERNS[key];
+      if (pat && pat.pro && !state.isPro) {
+        document.getElementById('select-strum-pattern').value = state.strumKey;
+        openCreatorModal('pro', 'Advanced Piano Rhythm Styles unlock with PRO');
+        return;
+      }
+      state.strumKey = key;
+      document.getElementById('strum-formula-badge').textContent = pat.label;
+      renderStrumStrip();
+    }
+
+    function renderStrumStrip() {
+      const pat = PIANO_PATTERNS[state.strumKey];
+      const labels = ['1', '&', '2', '&', '3', '&', '4', '&'];
+      const box = document.getElementById('ui-strum-strip');
+      if (!box) return;
+      box.innerHTML = pat.steps.map((sym, i) => {
+        const isAct = state.isPlaying && state.activeSubBeat === i;
+        const icon = sym === 'F' ? '🎹' : sym === 'C' ? '♫' : sym === 'B' ? '♩' : sym === 'A' ? '↗' : sym === 'L' ? '∿' : '·';
+        return `
+          <div class="rounded-xl py-2 px-1 text-center border transition-all ${isAct ? 'bg-[#B45309] border-amber-300 text-white scale-105 shadow-lg shadow-amber-900/20' : 'bg-bgdark border-line text-ivory'}">
+            <div class="font-mono text-[10px] ${isAct ? 'text-amber-100' : 'text-stone'}">${labels[i]}</div>
+            <div class="text-sm font-extrabold leading-tight mt-0.5">${icon}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleLoopMode() {
+      state.loop = !state.loop;
+      const btn = document.getElementById('btn-loop-toggle');
+      btn.textContent = `Loop: ${state.loop ? 'ON' : 'OFF'}`;
+      btn.className = state.loop
+        ? 'px-3 py-2.5 rounded-xl bg-[#B45309]/15 border border-[#B45309]/40 text-[#92400E] font-mono text-xs font-bold'
+        : 'px-3 py-2.5 rounded-xl bg-bgdark border border-line text-stone font-mono text-xs font-bold';
+    }
+
+    function toggleSustainPedal() {
+      state.sustain = !state.sustain;
+      const btn = document.getElementById('btn-sustain-toggle');
+      btn.textContent = `Pedal: ${state.sustain ? 'ON' : 'OFF'}`;
+      btn.className = state.sustain
+        ? 'px-3 py-2.5 rounded-xl bg-[#1E293B]/10 border border-[#1E293B]/30 text-[#0F172A] font-mono text-xs font-bold'
+        : 'px-3 py-2.5 rounded-xl bg-bgdark border border-line text-stone font-mono text-xs font-bold';
+    }
+
+    function toggleHighPad() {
+      state.highPad = !state.highPad;
+      const btn = document.getElementById('btn-pad-toggle');
+      btn.textContent = `High Pad: ${state.highPad ? 'ON' : 'OFF'}`;
+      btn.className = state.highPad
+        ? 'px-3 py-2.5 rounded-xl bg-[#92400E]/15 border border-[#92400E]/35 text-[#92400E] font-mono text-xs font-bold'
+        : 'px-3 py-2.5 rounded-xl bg-bgdark border border-line text-stone font-mono text-xs font-bold';
+    }
+
+    function resetPlayback() {
+      state.activeStepIndex = 0;
+      state.activeSubBeat = 0;
+      state.barCounterWithinChord = 0;
+      selectedCircleStepIdx = 0;
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderStrumStrip();
+    }
+
+    function togglePlayProgression() {
+      if (!state.progression.length) {
+        showToast('Add at least one chord to your progression first!', 'warn');
+        return;
+      }
+      ensureAudio();
+      state.isPlaying = !state.isPlaying;
+      previewOverrideChord = null;
+
+      const icon = document.getElementById('play-main-icon');
+      const txt  = document.getElementById('play-main-text');
+      const cofPlayBtn = document.getElementById('btn-cof-play-loop');
+
+      if (state.isPlaying) {
+        if (icon) icon.textContent = '⏸';
+        if (txt) txt.textContent = 'Pause';
+        if (cofPlayBtn) cofPlayBtn.textContent = '⏸ Pause Circle';
+        // Always start from Step #1 (index 0)
+        state.activeStepIndex = 0;
+        selectedCircleStepIdx = 0;
+        state.activeSubBeat = 0;
+        state.barCounterWithinChord = 0;
+        syncCofInspectorUI();
+        startPlaybackClock();
+      } else {
+        if (icon) icon.textContent = '▶';
+        if (txt) txt.textContent = 'Play & Animate';
+        if (cofPlayBtn) cofPlayBtn.textContent = '▶ Play Circle Loop';
+        clearInterval(stepTimer);
+        renderStrumStrip();
+        renderCircleOfFifthsSVG();
+      }
+    }
+
+    function startPlaybackClock() {
+      clearInterval(stepTimer);
+      triggerCurrentSubBeat();
+      const eighthMs = (60 / state.bpm / 2) * 1000;
+      stepTimer = setInterval(() => {
+        if (!state.isPlaying) return;
+        state.activeSubBeat++;
+        if (state.activeSubBeat >= 8) {
+          state.activeSubBeat = 0;
+          state.barCounterWithinChord++;
+          const curItem = state.progression[state.activeStepIndex];
+          if (curItem && state.barCounterWithinChord >= curItem.bars) {
+            state.barCounterWithinChord = 0;
+            state.activeStepIndex++;
+            if (state.activeStepIndex >= state.progression.length) {
+              if (state.loop) {
+                state.activeStepIndex = 0;
+              } else {
+                state.activeStepIndex = 0;
+                togglePlayProgression();
+                return;
+              }
+            }
+            selectedCircleStepIdx = state.activeStepIndex;
+            syncCofInspectorUI();
+          }
+          renderProgressionStrip();
+          renderCircleOfFifthsSVG();
+        }
+        triggerCurrentSubBeat();
+      }, eighthMs);
+    }
+
+    function triggerCurrentSubBeat() {
+      const curItem = state.progression[state.activeStepIndex];
+      if (!curItem) return;
+      const chord = getChordObj(curItem.chordKey, curItem.inv || 0);
+      const pat = PIANO_PATTERNS[state.strumKey];
+      const sym = pat.steps[state.activeSubBeat];
+
+      if (sym === 'F') playPianoChord(chord, 'full', state.activeSubBeat);
+      else if (sym === 'C') playPianoChord(chord, 'chord', state.activeSubBeat);
+      else if (sym === 'B') playPianoChord(chord, 'bass', state.activeSubBeat);
+      else if (sym === 'A') playPianoChord(chord, 'arp', state.activeSubBeat);
+      else if (sym === 'L') playPianoChord(chord, 'alberti', state.activeSubBeat);
+
+      renderStrumStrip();
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+    }
+
+    // ---------------------------------------------------------
+    // 8. HIGH-RES 3-OCTAVE GRAND PIANO STAGE CANVAS & EXPORT
+    // ---------------------------------------------------------
+    const stageCanvas = document.getElementById('piano-stage-canvas');
+    const ctx = stageCanvas.getContext('2d');
+    const keyHitboxes = [];
+
+    function syncStageCanvasSize() {
+      if (state.ratio === '16:9') {
+        stageCanvas.width = 1280;
+        stageCanvas.height = 720;
+      } else {
+        stageCanvas.width = 720;
+        stageCanvas.height = 1280;
+      }
+    }
+
+    function isBlackMidi(m) {
+      return [1, 3, 6, 8, 10].includes(m % 12);
+    }
+
+    function drawGrandPianoKeyboard(x, y, w, h, activeMidisSet) {
+      keyHitboxes.length = 0;
+      const startMidi = 48; // C3
+      const endMidi   = 84; // C6 (22 white keys)
+
+      const whiteMidis = [];
+      for (let m = startMidi; m <= endMidi; m++) {
+        if (!isBlackMidi(m)) whiteMidis.push(m);
+      }
+      const whiteW = w / whiteMidis.length;
+
+      ctx.save();
+      // Piano Case Frame
+      ctx.fillStyle = '#0F172A';
+      ctx.beginPath();
+      ctx.roundRect(x - 10, y - 14, w + 20, h + 24, 18);
+      ctx.fill();
+
+      // Felt strip
+      ctx.fillStyle = '#881337';
+      ctx.fillRect(x, y - 4, w, 5);
+
+      // Draw White Keys
+      whiteMidis.forEach((m, i) => {
+        const kx = x + i * whiteW;
+        const glow = activeKeyGlow[m] || 0;
+        const isHeld = activeMidisSet.has(m);
+        const lit = isHeld || glow > 0.08;
+
+        const grad = ctx.createLinearGradient(kx, y, kx, y + h);
+        if (lit) {
+          grad.addColorStop(0, '#FEF3C7');
+          grad.addColorStop(1, '#D97706');
+        } else {
+          grad.addColorStop(0, '#FFFFFF');
+          grad.addColorStop(0.88, '#F1F5F9');
+          grad.addColorStop(1, '#CBD5E1');
+        }
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(kx + 1, y + (lit ? 3 : 0), whiteW - 2, h - (lit ? 2 : 0), [0, 0, 8, 8]);
+        ctx.fill();
+        ctx.stroke();
+
+        // Key label
+        const lbl = midiToNoteName(m, m % 12 === 0);
+        ctx.textAlign = 'center';
+        ctx.font = `800 ${Math.max(10, Math.round(whiteW * 0.28))}px "JetBrains Mono", monospace`;
+        ctx.fillStyle = lit ? '#0F172A' : (m % 12 === 0 ? '#92400E' : '#475569');
+        ctx.fillText(lbl, kx + whiteW / 2, y + h - 12);
+
+        keyHitboxes.push({ midi: m, x: kx, y, w: whiteW, h, black: false });
+      });
+
+      // Draw Black Keys
+      const blackW = whiteW * 0.62;
+      const blackH = h * 0.61;
+      for (let i = 0; i < whiteMidis.length - 1; i++) {
+        const wm = whiteMidis[i];
+        const nextM = wm + 1;
+        if (isBlackMidi(nextM)) {
+          const bx = x + (i + 1) * whiteW - blackW / 2;
+          const glow = activeKeyGlow[nextM] || 0;
+          const isHeld = activeMidisSet.has(nextM);
+          const lit = isHeld || glow > 0.08;
+
+          const bGrad = ctx.createLinearGradient(bx, y, bx, y + blackH);
+          if (lit) {
+            bGrad.addColorStop(0, '#F59E0B');
+            bGrad.addColorStop(1, '#92400E');
+          } else {
+            bGrad.addColorStop(0, '#334155');
+            bGrad.addColorStop(0.85, '#0F172A');
+            bGrad.addColorStop(1, '#020617');
+          }
+
+          ctx.fillStyle = bGrad;
+          ctx.beginPath();
+          ctx.roundRect(bx, y + (lit ? 2 : 0), blackW, blackH, [0, 0, 6, 6]);
+          ctx.fill();
+
+          ctx.textAlign = 'center';
+          ctx.font = `700 ${Math.max(8, Math.round(blackW * 0.30))}px "JetBrains Mono", monospace`;
+          ctx.fillStyle = lit ? '#FFFFFF' : '#CBD5E1';
+          ctx.fillText(midiToNoteName(nextM, false), bx + blackW / 2, y + blackH - 9);
+
+          keyHitboxes.unshift({ midi: nextM, x: bx, y, w: blackW, h: blackH, black: true });
+        }
+      }
+      ctx.restore();
+    }
+
+    function renderStageLoop() {
+      Object.keys(activeKeyGlow).forEach(k => {
+        activeKeyGlow[k] *= 0.89;
+        if (activeKeyGlow[k] < 0.02) delete activeKeyGlow[k];
+      });
+
+      const w = stageCanvas.width;
+      const h = stageCanvas.height;
+
+      // Brushed Metallic Silver Studio Stage Backdrop
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#F8FAFC');
+      bg.addColorStop(0.5, '#E2E8F0');
+      bg.addColorStop(1, '#CBD5E1');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      const curItem = state.progression[state.activeStepIndex] || { chordKey: 'C_maj', bars: 1, inv: 0 };
+      const nextItem = state.progression.length > 1
+        ? state.progression[(state.activeStepIndex + 1) % state.progression.length]
+        : null;
+      const activeChord = previewOverrideChord || getChordObj(curItem.chordKey, curItem.inv || 0);
+      const nextChord   = nextItem ? getChordObj(nextItem.chordKey, nextItem.inv || 0) : null;
+      const activeMidisSet = new Set(activeChord ? activeChord.midis : []);
+
+      if (state.ratio === '16:9') {
+        ctx.textAlign = 'left';
+        ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(state.title, 36, 50);
+
+        ctx.font = '700 15px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#92400E';
+        ctx.fillText(`${state.subtitle}  •  ${state.bpm} BPM  •  ${state.highPad ? 'High Pad ON' : 'Grand Solo'}`, 36, 78);
+
+        // Active Chord Card
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#B45309';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(36, 100, 390, 128, 16); ctx.fill(); ctx.stroke();
+
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#475569';
+        ctx.fillText('ACTIVE CHORD & VOICING', 58, 124);
+
+        ctx.font = '800 38px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(activeChord.name, 58, 162);
+
+        ctx.font = '700 14px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#92400E';
+        ctx.fillText(`${activeChord.full} • ${activeChord.invLabel} • Oct ${state.chordOctaveShift === 1 ? '5' : '4'}`, 58, 186);
+
+        ctx.font = '600 12px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#475569';
+        ctx.fillText(`Notes: ${activeChord.midis.map(m => midiToNoteName(m, true)).join(' - ')}`, 58, 210);
+
+        // Next Chord Card
+        if (nextChord) {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(444, 100, 230, 128, 16); ctx.fill(); ctx.stroke();
+
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#475569';
+          ctx.fillText('NEXT CHORD', 464, 124);
+
+          ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+          ctx.fillStyle = '#1E293B';
+          ctx.fillText(nextChord.name, 464, 164);
+
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#92400E';
+          ctx.fillText(`${nextChord.invLabel}`, 464, 192);
+        }
+
+        // Rhythm Pulse Visualizer Box
+        const pat = PIANO_PATTERNS[state.strumKey];
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(692, 100, 552, 128, 16); ctx.fill(); ctx.stroke();
+
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#475569';
+        ctx.fillText(`ACCOMPANIMENT RHYTHM: ${pat.label.toUpperCase()}`, 712, 124);
+
+        const cellW = 512 / 8;
+        pat.steps.forEach((sym, i) => {
+          const bx = 712 + i * cellW;
+          const isLit = state.isPlaying && state.activeSubBeat === i;
+          ctx.fillStyle = isLit ? '#B45309' : '#E2E8F0';
+          ctx.beginPath(); ctx.roundRect(bx + 3, 138, cellW - 6, 72, 10); ctx.fill();
+
+          ctx.textAlign = 'center';
+          ctx.font = '800 18px "Plus Jakarta Sans", sans-serif';
+          ctx.fillStyle = isLit ? '#FFFFFF' : '#1E293B';
+          ctx.fillText(sym === '-' ? '·' : sym, bx + cellW / 2, 180);
+        });
+
+        // 3-Octave Concert Grand Keyboard
+        drawGrandPianoKeyboard(46, 256, 1188, 285, activeMidisSet);
+
+        // Progression Pills Strip
+        const progY = 568;
+        const pCount = Math.max(1, state.progression.length);
+        const pillW = Math.min(280, (1208 - (pCount - 1) * 12) / pCount);
+        state.progression.forEach((item, idx) => {
+          const ch = getChordObj(item.chordKey, item.inv || 0);
+          const px = 36 + idx * (pillW + 12);
+          const isAct = idx === state.activeStepIndex;
+          ctx.fillStyle = isAct ? '#1E293B' : '#FFFFFF';
+          ctx.strokeStyle = isAct ? '#B45309' : 'rgba(15, 23, 42, 0.16)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(px, progY, pillW, 82, 14); ctx.fill(); ctx.stroke();
+
+          ctx.textAlign = 'center';
+          ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
+          ctx.fillStyle = isAct ? '#FFFFFF' : '#0F172A';
+          ctx.fillText(ch.name, px + pillW / 2, progY + 38);
+
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = isAct ? '#FDE68A' : '#92400E';
+          ctx.fillText(`${ch.invLabel} • ${item.bars}B`, px + pillW / 2, progY + 64);
+        });
+
+        ctx.textAlign = 'left';
+        ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#334155';
+        ctx.fillText(state.tip, 36, h - 22);
+
+      } else {
+        // 9:16 Vertical Layout
+        ctx.textAlign = 'center';
+        ctx.font = '800 30px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(state.title, w / 2, 70);
+
+        ctx.font = '700 15px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#92400E';
+        ctx.fillText(`${state.subtitle} • ${state.bpm} BPM`, w / 2, 102);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#B45309';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(44, 132, 632, 175, 18); ctx.fill(); ctx.stroke();
+
+        ctx.font = '800 44px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(activeChord.name, w / 2, 198);
+
+        ctx.font = '700 16px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#92400E';
+        ctx.fillText(`${activeChord.full} • ${activeChord.invLabel} • Oct ${state.chordOctaveShift === 1 ? '5' : '4'}`, w / 2, 236);
+
+        ctx.font = '600 14px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#475569';
+        ctx.fillText(activeChord.midis.map(m => midiToNoteName(m, true)).join('  ·  '), w / 2, 272);
+
+        drawGrandPianoKeyboard(44, 355, 632, 340, activeMidisSet);
+
+        const pCount = Math.max(1, state.progression.length);
+        const pillW = (632 - (pCount - 1) * 10) / pCount;
+        state.progression.forEach((item, idx) => {
+          const ch = getChordObj(item.chordKey, item.inv || 0);
+          const px = 44 + idx * (pillW + 10);
+          const isAct = idx === state.activeStepIndex;
+          ctx.fillStyle = isAct ? '#1E293B' : '#FFFFFF';
+          ctx.beginPath(); ctx.roundRect(px, 745, pillW, 110, 14); ctx.fill();
+          ctx.font = '800 24px "Plus Jakarta Sans", sans-serif';
+          ctx.fillStyle = isAct ? '#FFFFFF' : '#0F172A';
+          ctx.fillText(ch.name, px + pillW / 2, 800);
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = isAct ? '#FDE68A' : '#92400E';
+          ctx.fillText(ch.invLabel, px + pillW / 2, 832);
+        });
+
+        ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = '#334155';
+        ctx.fillText(state.tip.slice(0, 60), w / 2, h - 62);
+      }
+
+      ctx.textAlign = 'right';
+      ctx.font = '700 12px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.fillText('PianoMotion Studio', w - 26, h - 20);
+
+      requestAnimationFrame(renderStageLoop);
+    }
+
+    stageCanvas.addEventListener('mousedown', (e) => {
+      const rect = stageCanvas.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) * (stageCanvas.width / rect.width);
+      const sy = (e.clientY - rect.top) * (stageCanvas.height / rect.height);
+
+      for (const box of keyHitboxes) {
+        if (sx >= box.x && sx <= box.x + box.w && sy >= box.y && sy <= box.y + box.h) {
+          triggerGrandPianoVoice(box.midi, 0, 1.4, 0.88);
+          return;
+        }
+      }
+
+      const curItem = state.progression[state.activeStepIndex];
+      const ch = previewOverrideChord || (curItem ? getChordObj(curItem.chordKey, curItem.inv || 0) : CHORD_DB.C_maj);
+      playPianoChord(ch, 'full', 0);
+    });
+
+    // ---------------------------------------------------------
+    // 9. PNG & VIDEO (.WEBM) EXPORT
+    // ---------------------------------------------------------
+    function exportPNGChart() {
+      const a = document.createElement('a');
+      a.download = `PianoMotion_Chart_${Date.now()}.png`;
+      a.href = stageCanvas.toDataURL('image/png');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('High-res PNG piano chart saved!', 'success');
+    }
+
+    let mediaRecorder = null, recordedChunks = [], isRecording = false, recClockId = null, recSeconds = 0;
+    function toggleVideoRecording() {
+      if (isRecording) stopVideoRecording();
+      else startVideoRecording();
+    }
+
+    function startVideoRecording() {
+      try {
+        ensureAudio();
+        if (!state.isPlaying) togglePlayProgression();
+        const vStream = stageCanvas.captureStream(30);
+        const tracks = [
+          ...vStream.getVideoTracks(),
+          ...(streamDest ? streamDest.stream.getAudioTracks() : [])
+        ];
+        const combined = new MediaStream(tracks);
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(combined, { mimeType: 'video/webm' });
+        mediaRecorder.ondataavailable = e => { if (e.data && e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `PianoMotion_Tutorial_${Date.now()}.webm`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          showToast('Piano tutorial video (.webm) downloaded!', 'success');
+        };
+        mediaRecorder.start();
+        isRecording = true;
+        recSeconds = 0;
+        document.getElementById('rec-badge').classList.remove('hidden');
+        document.getElementById('btn-record-label').textContent = 'Stop & Download Video';
+        recClockId = setInterval(() => {
+          recSeconds++;
+          const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+          const s = String(recSeconds % 60).padStart(2, '0');
+          document.getElementById('rec-timer-txt').textContent = `REC ${m}:${s}`;
+        }, 1000);
+        showToast('Recording Concert Grand Piano + Shimmer Pad video...');
+      } catch (e) {
+        showToast('Video recording unsupported in this preview frame.', 'warn');
+      }
+    }
+
+    function stopVideoRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      isRecording = false;
+      clearInterval(recClockId);
+      document.getElementById('rec-badge').classList.add('hidden');
+      document.getElementById('btn-record-label').textContent = 'Export Video (.webm)';
+    }
+
+    // ---------------------------------------------------------
+    // 10. SAVED CHARTS & INITIALIZATION
+    // ---------------------------------------------------------
+    const SAVED_STORE_KEY = 'pianomotion_saved_charts_v1';
+
+    function saveCurrentProgression() {
+      const list = JSON.parse(localStorage.getItem(SAVED_STORE_KEY) || '[]');
+      list.unshift({
+        id: 'pm_' + Date.now(),
+        title: state.title,
+        subtitle: state.subtitle,
+        tip: state.tip,
+        bpm: state.bpm,
+        strumKey: state.strumKey,
+        chordOctaveShift: state.chordOctaveShift || 0,
+        progression: JSON.parse(JSON.stringify(state.progression))
+      });
+      localStorage.setItem(SAVED_STORE_KEY, JSON.stringify(list));
+      updateSavedCountBadge();
+      showToast(`Saved "${state.title}"!`, 'success');
+    }
+
+    function updateSavedCountBadge() {
+      const list = JSON.parse(localStorage.getItem(SAVED_STORE_KEY) || '[]');
+      const pill = document.getElementById('saved-count-pill');
+      if (pill) pill.textContent = list.length;
+    }
+
+    function openSavedModal() {
+      const list = JSON.parse(localStorage.getItem(SAVED_STORE_KEY) || '[]');
+      const box = document.getElementById('saved-list-container');
+      if (!list.length) {
+        box.innerHTML = `<p class="text-xs text-stone text-center py-6">No saved charts yet. Click "Save Current Chart" in Options to save your progression.</p>`;
+      } else {
+        box.innerHTML = list.map(item => `
+          <div class="p-3.5 rounded-xl bg-bgdark border border-line flex items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-sm text-ivory">${item.title}</div>
+              <div class="font-mono text-[11px] text-[#92400E]">${item.progression.map(p => getChordObj(p.chordKey, p.inv || 0).name).join(' → ')}</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="loadSavedChart('${item.id}')" class="px-3 py-1.5 rounded-lg bg-[#1E293B] text-white font-extrabold text-xs">Load</button>
+              <button onclick="deleteSavedChart('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-elevated text-stone hover:text-[#881337] text-xs font-bold">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      document.getElementById('saved-modal').classList.remove('hidden');
+    }
+
+    function closeSavedModal() {
+      document.getElementById('saved-modal').classList.add('hidden');
+    }
+
+    function loadSavedChart(id) {
+      const list = JSON.parse(localStorage.getItem(SAVED_STORE_KEY) || '[]');
+      const item = list.find(x => x.id === id);
+      if (!item) return;
+      state.title = item.title;
+      state.subtitle = item.subtitle;
+      state.tip = item.tip;
+      state.bpm = item.bpm;
+      state.strumKey = item.strumKey;
+      state.chordOctaveShift = item.chordOctaveShift || 0;
+      state.progression = item.progression || [];
+      state.activeStepIndex = 0;
+      selectedCircleStepIdx = 0;
+
+      document.getElementById('input-lesson-title').value = item.title;
+      document.getElementById('input-key-badge').value = item.subtitle;
+      document.getElementById('input-teaching-tip').value = item.tip;
+      document.getElementById('select-strum-pattern').value = item.strumKey;
+      document.getElementById('bpm-display').textContent = `${item.bpm} BPM`;
+
+      setChordOctaveShift(state.chordOctaveShift);
+      renderStrumStrip();
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      closeSavedModal();
+      showToast(`Loaded "${item.title}"`, 'success');
+    }
+
+    function deleteSavedChart(id) {
+      const list = JSON.parse(localStorage.getItem(SAVED_STORE_KEY) || '[]').filter(x => x.id !== id);
+      localStorage.setItem(SAVED_STORE_KEY, JSON.stringify(list));
+      updateSavedCountBadge();
+      openSavedModal();
+    }
+
+    // ---------------------------------------------------------
+    // 11. CREATOR SUPPORT (UPI) & PRO SUBSCRIPTION LOGIC
+    // ---------------------------------------------------------
+    let selectedPlanId = 'pro_monthly';
+    let selectedPlanAmt = 199;
+    let selectedPlanLabel = 'PRO Monthly';
+
+    function syncProLockUI() {
+      const badge = document.getElementById('pro-header-badge');
+      const statusPill = document.getElementById('modal-pro-status-pill');
+      const actBox = document.getElementById('pro-activation-box');
+
+      if (state.isPro) {
+        if (badge) badge.classList.remove('hidden');
+        if (statusPill) {
+          statusPill.textContent = '★ PRO UNLOCKED';
+          statusPill.className = 'px-2.5 py-0.5 rounded-full bg-[#1E293B] border border-amber-400/50 text-amber-300 font-mono text-[10px] font-extrabold';
+        }
+        if (actBox) {
+          actBox.innerHTML = `<div class="text-xs font-extrabold text-[#1E293B] text-center py-1">★ PianoMotion PRO is Active! All 14 Raags, Rhythms & Presets are unlocked.</div>`;
+        }
+      } else {
+        if (badge) badge.classList.add('hidden');
+      }
+
+      renderRaagStudio();
+    }
+
+    function openCreatorModal(tab = 'pro', reasonMsg = '') {
+      const modal = document.getElementById('creator-pro-modal');
+      if (!modal) return;
+      const upiInput = document.getElementById('creator-upi-input');
+      if (upiInput) upiInput.value = CREATOR_OFFICIAL_UPI;
+      switchCreatorModalTab(tab);
+      modal.classList.remove('hidden');
+      if (reasonMsg) showToast(reasonMsg, 'warn');
+    }
+
+    function closeCreatorModal() {
+      document.getElementById('creator-pro-modal').classList.add('hidden');
+    }
+
+    function switchCreatorModalTab(tab) {
+      const bPro = document.getElementById('modal-body-pro');
+      const bSup = document.getElementById('modal-body-support');
+      const tPro = document.getElementById('modal-tab-pro');
+      const tSup = document.getElementById('modal-tab-support');
+
+      if (tab === 'support') {
+        bPro.classList.add('hidden');
+        bSup.classList.remove('hidden');
+        tSup.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-[#B45309] to-[#92400E] text-white shadow transition-all';
+        tPro.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold text-stone hover:text-ivory transition-all';
+        selectPaymentPlan('tip_101', 101, 'Creator Support Tip');
+      } else {
+        bSup.classList.add('hidden');
+        bPro.classList.remove('hidden');
+        tPro.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-[#1E293B] to-[#0F172A] text-white shadow transition-all';
+        tSup.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold text-stone hover:text-ivory transition-all';
+        selectPaymentPlan('pro_monthly', 199, 'PRO Monthly');
+      }
+    }
+
+    function selectPaymentPlan(planId, amount, label) {
+      selectedPlanId = planId;
+      selectedPlanAmt = amount;
+      selectedPlanLabel = label;
+
+      const mCard = document.getElementById('plan-card-monthly');
+      const lCard = document.getElementById('plan-card-lifetime');
+      if (mCard && lCard) {
+        mCard.className = planId === 'pro_monthly'
+          ? 'cursor-pointer rounded-2xl p-4 bg-bgdark/70 border-2 border-[#B45309] space-y-2 transition-all'
+          : 'cursor-pointer rounded-2xl p-4 bg-bgdark/70 border border-line hover:border-[#B45309]/45 space-y-2 transition-all';
+        lCard.className = planId === 'pro_lifetime'
+          ? 'cursor-pointer rounded-2xl p-4 bg-bgdark/70 border-2 border-[#1E293B] space-y-2 transition-all'
+          : 'cursor-pointer rounded-2xl p-4 bg-bgdark/70 border border-line hover:border-[#1E293B]/45 space-y-2 transition-all';
+      }
+
+      document.querySelectorAll('.tip-amt-btn').forEach(btn => {
+        const isMatch = btn.textContent.trim() === `₹${amount}`;
+        btn.className = isMatch
+          ? 'tip-amt-btn py-2.5 rounded-xl bg-bgdark border-2 border-[#B45309] font-mono text-sm font-extrabold text-[#92400E]'
+          : 'tip-amt-btn py-2.5 rounded-xl bg-bgdark border border-line hover:border-[#B45309]/50 font-mono text-sm font-extrabold text-ivory';
+      });
+
+      refreshUpiPaymentArtifacts();
+    }
+
+    function refreshUpiPaymentArtifacts() {
+      const upiId = CREATOR_OFFICIAL_UPI;
+      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('PianoMotion Studio')}&am=${selectedPlanAmt}&cu=INR&tn=${encodeURIComponent(selectedPlanLabel)}`;
+
+      const amtBadge = document.getElementById('upi-selected-amount-badge');
+      const deepLink = document.getElementById('upi-deep-link-btn');
+      const waLink   = document.getElementById('whatsapp-proof-link');
+
+      if (amtBadge) amtBadge.textContent = `₹${selectedPlanAmt} (${selectedPlanLabel})`;
+      if (deepLink) {
+        deepLink.href = upiUri;
+        deepLink.textContent = `📱 Pay ₹${selectedPlanAmt} via UPI App (GPay / PhonePe / Paytm)`;
+      }
+      if (waLink) {
+        const waMsg = `Hi Creator! I just paid ₹${selectedPlanAmt} (${selectedPlanLabel}) to ${upiId} on PianoMotion Studio. Here is my payment screenshot:`;
+        waLink.href = `https://wa.me/${CREATOR_WHATSAPP_NUM}?text=${encodeURIComponent(waMsg)}`;
+      }
+      drawStylizedUpiQr(upiUri);
+    }
+
+    function copyCreatorUpiId() {
+      const inp = document.getElementById('creator-upi-input');
+      if (!inp) return;
+      inp.select();
+      inp.setSelectionRange(0, 999);
+      try {
+        document.execCommand('copy');
+        showToast(`Copied Official UPI ID: ${CREATOR_OFFICIAL_UPI}`, 'success');
+      } catch (e) {
+        showToast(`UPI ID: ${CREATOR_OFFICIAL_UPI}`, 'info');
+      }
+    }
+
+    function onUpiAppLinkClick() {
+      showToast('Opening your UPI app... After payment, enter the 12-digit UTR code below to unlock PRO!', 'info');
+    }
+
+    function verifyAndUnlockPro() {
+      const raw = (document.getElementById('pro-utr-input')?.value || '').trim().toUpperCase();
+      if (!raw) {
+        showToast('Please enter your 12-digit UPI UTR / Ref number or activation code.', 'warn');
+        return;
+      }
+      const isValidUtr = /^\d{10,16}$/.test(raw);
+      const isPromoCode = raw === CREATOR_SECRET_KEY || raw === 'PRO199' || raw === 'PRO699';
+
+      if (isValidUtr || isPromoCode) {
+        state.isPro = true;
+        localStorage.setItem(PRO_STORAGE_KEY, 'true');
+        syncProLockUI();
+        closeCreatorModal();
+        showToast('★ PianoMotion PRO Unlocked! All 14 Raags & Rhythms are now active!', 'success');
+      } else {
+        showToast('Invalid UTR or Activation Code. Enter a valid 12-digit UPI Reference number.', 'warn');
+      }
+    }
+
+    function drawStylizedUpiQr(seedStr) {
+      const c = document.getElementById('upi-qr-canvas');
+      if (!c) return;
+      const qCtx = c.getContext('2d');
+      const size = c.width;
+      const cells = 25;
+      const cellPx = Math.floor(size / cells);
+      const pad = Math.floor((size - cells * cellPx) / 2);
+
+      qCtx.fillStyle = '#FFFFFF';
+      qCtx.fillRect(0, 0, size, size);
+
+      let hash = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        hash ^= seedStr.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const drawFinder = (gx, gy) => {
+        qCtx.fillStyle = '#0F172A';
+        qCtx.fillRect(pad + gx * cellPx, pad + gy * cellPx, 7 * cellPx, 7 * cellPx);
+        qCtx.fillStyle = '#FFFFFF';
+        qCtx.fillRect(pad + (gx + 1) * cellPx, pad + (gy + 1) * cellPx, 5 * cellPx, 5 * cellPx);
+        qCtx.fillStyle = '#0F172A';
+        qCtx.fillRect(pad + (gx + 2) * cellPx, pad + (gy + 2) * cellPx, 3 * cellPx, 3 * cellPx);
+      };
+
+      for (let y = 0; y < cells; y++) {
+        for (let x = 0; x < cells; x++) {
+          const inTL = x < 8 && y < 8;
+          const inTR = x >= cells - 8 && y < 8;
+          const inBL = x < 8 && y >= cells - 8;
+          const inCenter = x >= 10 && x <= 14 && y >= 10 && y <= 14;
+          if (inTL || inTR || inBL || inCenter) continue;
+
+          hash = (hash * 1664525 + 1013904223 + x * 31 + y * 17) >>> 0;
+          if ((hash & 1) === 1) {
+            qCtx.fillStyle = '#0F172A';
+            qCtx.fillRect(pad + x * cellPx, pad + y * cellPx, cellPx, cellPx);
+          }
+        }
+      }
+
+      drawFinder(0, 0);
+      drawFinder(cells - 7, 0);
+      drawFinder(0, cells - 7);
+
+      qCtx.fillStyle = '#B45309';
+      qCtx.fillRect(pad + 10 * cellPx, pad + 10 * cellPx, 5 * cellPx, 5 * cellPx);
+      qCtx.fillStyle = '#FFFFFF';
+      qCtx.font = '800 10px "JetBrains Mono", monospace';
+      qCtx.textAlign = 'center';
+      qCtx.fillText('UPI', size / 2, size / 2 + 3.5);
+    }
+
+    // ---------------------------------------------------------
+    // 12. HEADER OPTIONS DROPDOWN MENU HELPERS
+    // ---------------------------------------------------------
+    function toggleHeaderOptionsMenu(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById('header-options-dropdown');
+      if (dd) dd.classList.toggle('hidden');
+    }
+
+    function closeHeaderOptionsMenu() {
+      const dd = document.getElementById('header-options-dropdown');
+      if (dd) dd.classList.add('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const wrap = document.getElementById('header-menu-wrapper');
+      if (wrap && !wrap.contains(e.target)) {
+        closeHeaderOptionsMenu();
+      }
+    });
+
+    window.onload = function () {
+      syncStageCanvasSize();
+      renderStrumStrip();
+      renderProgressionStrip();
+      renderChordLibraryGrid();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+      syncProLockUI();
+      updateSavedCountBadge();
+      requestAnimationFrame(renderStageLoop);
+    };
+  </script>
+</body>
+</html>
