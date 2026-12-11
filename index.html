@@ -3494,6 +3494,46 @@
           renderCircleOfFifthsSVG();
           syncCofInspectorUI();
           if (!state.isPlaying) togglePlayProgression();
+        },
+        recordAVReel: (durationMs = 13000) => {
+          return new Promise(async (resolve, reject) => {
+            try {
+              ensureAudio();
+              if (audioCtx.state === 'suspended') await audioCtx.resume();
+              if (state.isPlaying) togglePlayProgression();
+
+              const vStream = stageCanvas.captureStream(30);
+              const aTracks = streamDest ? streamDest.stream.getAudioTracks() : [];
+              const combined = new MediaStream([...vStream.getVideoTracks(), ...aTracks]);
+              const chunks = [];
+              const rec = new MediaRecorder(combined, { mimeType: 'video/webm' });
+
+              rec.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) chunks.push(e.data);
+              };
+              rec.onstop = async () => {
+                if (state.isPlaying) togglePlayProgression();
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                  const base64 = reader.result.split(',')[1];
+                  resolve(base64);
+                };
+                reader.readAsDataURL(blob);
+              };
+
+              rec.start(250);
+              setTimeout(() => {
+                if (!state.isPlaying) togglePlayProgression();
+              }, 120);
+
+              setTimeout(() => {
+                if (rec.state !== 'inactive') rec.stop();
+              }, durationMs);
+            } catch (err) {
+              reject(err);
+            }
+          });
         }
       };
     });
