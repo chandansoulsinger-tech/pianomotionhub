@@ -3378,6 +3378,126 @@
       }
     });
 
+    // ---------------------------------------------------------
+    // 13. AI & SCHEDULED REELS URL AUTOMATION BRIDGE
+    // Example URL: ?ratio=9:16&title=Midnight+Piano&subtitle=Emotional+Voicings&chords=A_min:0,F_maj:1,C_maj:0,G_maj:2&bpm=86&oct=0&autoplay=1
+    // ---------------------------------------------------------
+    function applyUrlAutomationParams() {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.toString()) return;
+
+      const ratio = params.get('ratio');
+      if (ratio === '9:16' || ratio === '16:9') {
+        setAspectRatio(ratio);
+      }
+
+      const labelMode = params.get('labels');
+      if (labelMode === 'sargam' || labelMode === 'note') {
+        setDotLabelMode(labelMode);
+      }
+
+      const oct = params.get('oct');
+      if (oct === '0' || oct === '1') {
+        setChordOctaveShift(parseInt(oct, 10));
+      }
+
+      const bpm = parseInt(params.get('bpm'), 10);
+      if (!isNaN(bpm) && bpm >= 55 && bpm <= 150) {
+        state.bpm = bpm;
+        const slider = document.getElementById('tempo-slider');
+        const disp = document.getElementById('bpm-display');
+        if (slider) slider.value = bpm;
+        if (disp) disp.textContent = `${bpm} BPM`;
+      }
+
+      const strum = params.get('strum');
+      if (strum && PIANO_PATTERNS[strum]) {
+        state.strumKey = strum;
+        const sel = document.getElementById('select-strum-pattern');
+        const badge = document.getElementById('strum-formula-badge');
+        if (sel) sel.value = strum;
+        if (badge) badge.textContent = PIANO_PATTERNS[strum].label;
+      }
+
+      const title = params.get('title');
+      if (title) {
+        state.title = title;
+        const inp = document.getElementById('input-lesson-title');
+        if (inp) inp.value = title;
+      }
+
+      const subtitle = params.get('subtitle');
+      if (subtitle) {
+        state.subtitle = subtitle;
+        const inp = document.getElementById('input-key-badge');
+        if (inp) inp.value = subtitle;
+      }
+
+      const tip = params.get('tip');
+      if (tip) {
+        state.tip = tip;
+        const inp = document.getElementById('input-teaching-tip');
+        if (inp) inp.value = tip;
+      }
+
+      // Format: chords=C_maj:0:1,G_maj:1:1,A_min:0:1,F_maj:2:1 (chordKey:inversion:bars)
+      const chordsParam = params.get('chords');
+      if (chordsParam) {
+        const parsed = chordsParam.split(',').map(token => {
+          const [rawKey, rawInv, rawBars] = token.trim().split(':');
+          const validKey = CHORD_DB[rawKey] ? rawKey : 'C_maj';
+          const inv = Math.max(0, Math.min(3, parseInt(rawInv || '0', 10) || 0));
+          const bars = parseInt(rawBars || '1', 10) === 2 ? 2 : 1;
+          return { chordKey: validKey, inv, bars };
+        }).filter(Boolean);
+
+        if (parsed.length > 0) {
+          state.progression = parsed;
+          state.activeStepIndex = 0;
+          selectedCircleStepIdx = 0;
+        }
+      }
+
+      renderStrumStrip();
+      renderProgressionStrip();
+      renderCircleOfFifthsSVG();
+      syncCofInspectorUI();
+      renderRaagStudio();
+
+      if (params.get('autoplay') === '1') {
+        setTimeout(() => {
+          if (!state.isPlaying) togglePlayProgression();
+        }, 350);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Expose clean programmatic hook for Playwright / Puppeteer AI Reel generators
+      window.PianoMotionAI = {
+        loadAndPlay: ({ title, subtitle, tip, ratio = '9:16', bpm = 90, oct = 0, chords = [] }) => {
+          if (ratio) setAspectRatio(ratio);
+          if (title) { state.title = title; document.getElementById('input-lesson-title').value = title; }
+          if (subtitle) { state.subtitle = subtitle; document.getElementById('input-key-badge').value = subtitle; }
+          if (tip) { state.tip = tip; document.getElementById('input-teaching-tip').value = tip; }
+          setChordOctaveShift(oct);
+          setTempoBPM(bpm);
+          if (Array.isArray(chords) && chords.length) {
+            state.progression = chords.map(c => ({
+              chordKey: CHORD_DB[c.chordKey] ? c.chordKey : 'C_maj',
+              inv: c.inv || 0,
+              bars: c.bars || 1
+            }));
+            state.activeStepIndex = 0;
+            selectedCircleStepIdx = 0;
+          }
+          renderProgressionStrip();
+          renderCircleOfFifthsSVG();
+          syncCofInspectorUI();
+          if (!state.isPlaying) togglePlayProgression();
+        }
+      };
+    });
+
     window.onload = function () {
       syncStageCanvasSize();
       renderStrumStrip();
@@ -3388,6 +3508,7 @@
       renderRaagStudio();
       syncProLockUI();
       updateSavedCountBadge();
+      applyUrlAutomationParams();
       requestAnimationFrame(renderStageLoop);
     };
   </script>
