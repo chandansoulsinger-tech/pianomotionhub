@@ -1,0 +1,89 @@
+name: Daily AI Piano Reels Generator & Instagram Poster
+
+on:
+  schedule:
+    # Runs twice daily automatically (10:30 AM IST and 07:30 PM IST)
+    - cron: '0 5 * * *'
+    - cron: '0 14 * * *'
+  workflow_dispatch: # Allows manual "Run workflow" button click anytime in GitHub Actions
+
+jobs:
+  generate-and-post-reel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js & FFmpeg
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright & FFmpeg
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg pulseaudio
+          npm init -y
+          npm install playwright @google/genai
+          npx playwright install chromium
+
+      - name: Generate AI Chord Progression & Render 9:16 Video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SITE_URL: "https://chandansoulsinger-tech.github.io/pianomotionhub/"
+        run: |
+          node -e '
+          const { GoogleGenAI } = require("@google/genai");
+          const { chromium } = require("playwright");
+          const { execSync } = require("child_process");
+          const fs = require("fs");
+
+          (async () => {
+            const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+            const prompt = `Generate 1 unique, soulful 4-chord piano progression for an Instagram Reel.
+            Return ONLY valid JSON with keys:
+            {
+              "title": "Short Catchy Title (max 32 chars)",
+              "subtitle": "Key & Mood (max 36 chars)",
+              "tip": "1 short piano voicing tip",
+              "bpm": 86,
+              "chords": ["A_min:0:1", "F_maj:1:1", "C_maj:0:1", "G_maj:2:1"],
+              "caption": "Engaging Instagram Reel caption with piano/music hashtags"
+            }
+            Use valid roots (C,C#,D,Eb,E,F,F#,G,Ab,A,Bb,B) and qualities (maj,min,7,maj7,m7,9,maj9,m9) with :inversion(0-2):1.`;
+
+            const res = await ai.models.generateContent({
+              model: "gemini-2.5-flash",
+              contents: prompt,
+              config: { responseMimeType: "application/json" }
+            });
+            const plan = JSON.parse(res.text);
+            fs.writeFileSync("reel_meta.json", JSON.stringify(plan, null, 2));
+
+            const targetUrl = `${process.env.SITE_URL}?ratio=9:16&title=${encodeURIComponent(plan.title)}&subtitle=${encodeURIComponent(plan.subtitle)}&tip=${encodeURIComponent(plan.tip)}&bpm=${plan.bpm}&chords=${encodeURIComponent(plan.chords.join(","))}&autoplay=1`;
+
+            const browser = await chromium.launch({
+              args: ["--autoplay-policy=no-user-gesture-required"]
+            });
+            const context = await browser.newContext({
+              viewport: { width: 720, height: 1280 },
+              recordVideo: { dir: "./videos/", size: { width: 720, height: 1280 } }
+            });
+            const page = await context.newPage();
+            await page.goto(targetUrl, { waitUntil: "networkidle" });
+            await page.waitForTimeout(14000);
+            await context.close();
+            await browser.close();
+
+            const webmFile = fs.readdirSync("./videos/").find(f => f.endsWith(".webm"));
+            execSync(`ffmpeg -y -i ./videos/${webmFile} -c:v libx264 -pix_fmt yuv420p -r 30 reel_output.mp4`);
+            console.log("Generated 9:16 Reel MP4:", plan.title);
+          })();
+          '
+
+      - name: Upload Generated Reel Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-piano-reel
+          path: |
+            reel_output.mp4
+            reel_meta.json
